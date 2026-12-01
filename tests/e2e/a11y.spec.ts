@@ -6,6 +6,7 @@ import { expect, test } from './fixtures';
 import { ADMIN_STATE, readSeed, seededId } from './seed';
 import { stationInstant } from './support/clock';
 import { startPlayback } from './support/player';
+import { wpCli } from './support/wp-cli';
 
 /**
  * Scenario 12 (spec 0002 §4.4): axe on the player page, the blocks page and
@@ -254,10 +255,13 @@ test.describe( 'a11y: player', () => {
 			.getByRole( 'button', { name: 'Show more' } )
 			.first()
 			.click();
-		// axe could measure the program mid-transition: wait for the Collapse.
-		await expect( dialog.locator( '.MuiCollapse-entered' ) ).toHaveCount(
-			1
-		);
+		// axe could measure the program mid-transition: wait for the Collapse of
+		// the extended description, not the one of the broadcast times (ADR 0079).
+		await expect(
+			dialog
+				.locator( '.MuiCollapse-entered' )
+				.filter( { hasText: 'Program A extended description.' } )
+		).toHaveCount( 1 );
 
 		await expectNoNewViolations(
 			page,
@@ -598,6 +602,46 @@ test.describe( 'a11y: meta boxes', () => {
 
 		await expectNoNewViolations( page, testInfo, 'program meta box', [
 			'#radplapag_program_details',
+		] );
+	} );
+} );
+
+// The survey notice (spec 0030 A14, ADR 0080). The seed hides it; these tests
+// move the start mark 49 hours back and put it back. They skip themselves once
+// the window is over (January 31, 2027, site time): the release after 3.7.0 removes the survey.
+test.describe( 'a11y: survey', () => {
+	test.use( { storageState: ADMIN_STATE } );
+	test.skip(
+		new Date() >= new Date( '2027-01-31T00:00:00+05:30' ),
+		'The survey window is over.'
+	);
+
+	test.beforeAll( () => {
+		wpCli(
+			'option',
+			'update',
+			'radplapag_survey_since',
+			String( Math.floor( Date.now() / 1000 ) - 49 * 3600 )
+		);
+	} );
+
+	test.afterAll( () => {
+		wpCli(
+			'option',
+			'update',
+			'radplapag_survey_since',
+			String( Math.floor( Date.now() / 1000 ) )
+		);
+	} );
+
+	test( 'notice on the Dashboard', async ( { page }, testInfo ) => {
+		await page.goto( '/wp-admin/' );
+		await expect(
+			page.locator( '.radplapag-survey-notice' )
+		).toBeVisible();
+
+		await expectNoNewViolations( page, testInfo, 'survey notice', [
+			'.radplapag-survey-notice',
 		] );
 	} );
 } );

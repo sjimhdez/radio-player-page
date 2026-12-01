@@ -63,7 +63,7 @@ export interface PluginConfig {
   /** Theme color name (validated against whitelist, defaults to 'neutral') */
   themeColor: 'neutral' | 'blue' | 'green' | 'red' | 'orange' | 'yellow' | 'purple' | 'pink'
   /** Visualizer ID (validated against whitelist, defaults to 'oscilloscope') */
-  visualizer: 'oscilloscope' | 'bars' | 'particles' | 'waterfall'
+  visualizer: 'oscilloscope' | 'bars' | 'particles' | 'waterfall' | 'amplitude-bars'
   /** Site offset in hours from UTC, fixed when the page is served; fallback without timezone */
   timezoneOffset: number
   /** Site IANA time zone, or null when the site uses a manual offset (ADR 0046) */

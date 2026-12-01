@@ -102,3 +102,27 @@ libvorbis; the output is bit-exact, so a re-run leaves the tree clean.
 ```bash
 bash scripts/fixtures/make-audio.sh
 ```
+
+## Demo snapshot
+
+`demo/` holds a full snapshot of the site used for the wordpress.org
+screenshots: `demo.sql` (the whole database, with the site URL replaced by
+`http://rpp-demo.invalid`) and `uploads/` (its media library). Unlike
+`seed.php`, it keeps whatever was edited by hand, and its streams may be
+public ones that need internet access.
+
+Load it in a disposable wp-env site, reachable from other devices on the
+local network (the URL uses the Mac's `en0` address):
+
+```bash
+./scripts/demo-env.sh start                  # plugin from this working copy
+./scripts/demo-env.sh start --plugin 3.6.0   # plugin from wordpress.org
+./scripts/demo-env.sh save                   # write the current site back to demo/
+./scripts/demo-env.sh stop
+./scripts/demo-env.sh destroy
+```
+
+Every `start` resets the site to the snapshot, so run `save` first to keep
+changes. The default port is 8894 (`--port N` to change it); log in with
+`admin` / `password`. The generated environment lives in `.demo-env/`
+(ignored by git).

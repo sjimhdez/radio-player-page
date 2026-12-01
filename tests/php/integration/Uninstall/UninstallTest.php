@@ -188,6 +188,23 @@ final class UninstallTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The survey start mark and the dismissal of every user go (ADR 0080).
+	 */
+	public function test_deletes_the_survey_mark_and_every_dismissal() {
+		global $wpdb;
+
+		update_option( 'radplapag_survey_since', 1796119200, true );
+		foreach ( array( 'administrator', 'administrator', 'editor' ) as $role ) {
+			update_user_meta( self::factory()->user->create( array( 'role' => $role ) ), 'radplapag_survey_dismissed', '1' );
+		}
+
+		self::uninstall();
+
+		$this->assertFalse( get_option( 'radplapag_survey_since' ) );
+		$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->usermeta WHERE meta_key = %s", 'radplapag_survey_dismissed' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts the rows of every user, bypassing the cache.
+	}
+
+	/**
 	 * Uninstalling flushes the object cache, so no cached copy of the deleted data survives.
 	 */
 	public function test_flushes_the_object_cache() {

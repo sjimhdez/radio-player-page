@@ -1,0 +1,249 @@
+{
+	"_doc": [
+		"Shared broadcast times vectors (spec 0030, section 4). Read by the player (player/src/core/schedule/broadcast-times.test.ts) and PHP (tests/php/unit/Schedule/BroadcastTimesTest.php); next is read by the player only, and format_time by PHP only.",
+		"Days are schedule keys (monday ... sunday). Times are station-local HH:MM.",
+		"group: the slots of one program, in any order, as { day, start, end, is_live, is_rerun? }; PHP reads start and end as its time_range start-end. expected are the groups { days, start, end, is_live }: one per distinct (start, end), its days Monday to Sunday, the groups sorted by first day and then by start. is_live is true when any of its slots is; is_rerun does not count.",
+		"format_days: days of one group, in any order, written Monday to Sunday with the labels of \"labels\": each run of 3 or more consecutive days as \"first to last\", runs of 1 or 2 days one by one, all in a list joined by \", \" and by \" and \" before the last part (no serial comma). Sunday and Monday are not consecutive.",
+		"format_days_separators: format_days with translated separators: range joins the first and last day of a run, list joins the days so far and the next day or run, and last does it before the last part. The player builds its templates from them, and PHP its sprintf formats (%1$s<range>%2$s, %1$s<list>%2$s and %1$s<last>%2$s).",
+		"format_time (PHP only): the text of one group from its days already written and its time_range start-end, with a sprintf format of the days, start and end (%1$s, %2$s and %3$s). The player does the same with its broadcastTime template.",
+		"next (player only): the slots of one program as { day, start, end } and now as station-local { day, time }, or as { utc, timezoneOffset } (hours) resolved like the tz vectors of schedule-vectors.json. expected is \"on-air\" when a slot contains now (a slot of yesterday crossing midnight too); otherwise the { day, start } of the slot that starts soonest after now, over a repeating week; null without slots."
+	],
+	"labels": {
+		"monday": "Monday",
+		"tuesday": "Tuesday",
+		"wednesday": "Wednesday",
+		"thursday": "Thursday",
+		"friday": "Friday",
+		"saturday": "Saturday",
+		"sunday": "Sunday"
+	},
+	"group": [
+		{
+			"id": "no-slots",
+			"slots": [],
+			"expected": []
+		},
+		{
+			"id": "same-slot-several-days",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "tuesday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "wednesday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "thursday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "friday", "start": "08:00", "end": "09:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "tuesday", "wednesday", "thursday", "friday" ], "start": "08:00", "end": "09:00", "is_live": false }
+			]
+		},
+		{
+			"id": "one-group-per-start-and-end",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "monday", "start": "18:00", "end": "19:00", "is_live": false },
+				{ "day": "tuesday", "start": "08:00", "end": "10:00", "is_live": false },
+				{ "day": "wednesday", "start": "08:00", "end": "09:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "wednesday" ], "start": "08:00", "end": "09:00", "is_live": false },
+				{ "days": [ "monday" ], "start": "18:00", "end": "19:00", "is_live": false },
+				{ "days": [ "tuesday" ], "start": "08:00", "end": "10:00", "is_live": false }
+			]
+		},
+		{
+			"id": "sorted-by-first-day-then-start",
+			"slots": [
+				{ "day": "sunday", "start": "06:00", "end": "07:00", "is_live": false },
+				{ "day": "saturday", "start": "10:00", "end": "11:00", "is_live": false },
+				{ "day": "tuesday", "start": "20:00", "end": "21:00", "is_live": false },
+				{ "day": "tuesday", "start": "07:00", "end": "08:00", "is_live": false },
+				{ "day": "friday", "start": "06:00", "end": "07:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "tuesday" ], "start": "07:00", "end": "08:00", "is_live": false },
+				{ "days": [ "tuesday" ], "start": "20:00", "end": "21:00", "is_live": false },
+				{ "days": [ "friday", "sunday" ], "start": "06:00", "end": "07:00", "is_live": false },
+				{ "days": [ "saturday" ], "start": "10:00", "end": "11:00", "is_live": false }
+			]
+		},
+		{
+			"id": "sunday-before-monday-is-last",
+			"slots": [
+				{ "day": "sunday", "start": "10:00", "end": "11:00", "is_live": false },
+				{ "day": "monday", "start": "10:00", "end": "11:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "sunday" ], "start": "10:00", "end": "11:00", "is_live": false }
+			]
+		},
+		{
+			"id": "crosses-midnight-by-its-start-day",
+			"slots": [
+				{ "day": "friday", "start": "23:00", "end": "01:00", "is_live": false },
+				{ "day": "saturday", "start": "23:00", "end": "01:00", "is_live": false },
+				{ "day": "monday", "start": "23:00", "end": "01:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "friday", "saturday" ], "start": "23:00", "end": "01:00", "is_live": false }
+			]
+		},
+		{
+			"id": "live-slot-in-a-group",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "tuesday", "start": "08:00", "end": "09:00", "is_live": true },
+				{ "day": "wednesday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "tuesday", "start": "20:00", "end": "21:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "tuesday", "wednesday" ], "start": "08:00", "end": "09:00", "is_live": true },
+				{ "days": [ "tuesday" ], "start": "20:00", "end": "21:00", "is_live": false }
+			]
+		},
+		{
+			"id": "rerun-does-not-count",
+			"slots": [
+				{ "day": "monday", "start": "20:00", "end": "21:00", "is_live": false, "is_rerun": false },
+				{ "day": "thursday", "start": "20:00", "end": "21:00", "is_live": false, "is_rerun": true }
+			],
+			"expected": [
+				{ "days": [ "monday", "thursday" ], "start": "20:00", "end": "21:00", "is_live": false }
+			]
+		},
+		{
+			"id": "slot-stored-twice",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "monday", "start": "08:00", "end": "09:00", "is_live": false },
+				{ "day": "tuesday", "start": "08:00", "end": "09:00", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "tuesday" ], "start": "08:00", "end": "09:00", "is_live": false }
+			]
+		},
+		{
+			"id": "hourly-news",
+			"slots": [
+				{ "day": "monday", "start": "00:00", "end": "00:10", "is_live": false },
+				{ "day": "monday", "start": "01:00", "end": "01:10", "is_live": false },
+				{ "day": "monday", "start": "02:00", "end": "02:10", "is_live": false },
+				{ "day": "tuesday", "start": "00:00", "end": "00:10", "is_live": false },
+				{ "day": "tuesday", "start": "01:00", "end": "01:10", "is_live": true },
+				{ "day": "tuesday", "start": "02:00", "end": "02:10", "is_live": false },
+				{ "day": "wednesday", "start": "00:00", "end": "00:10", "is_live": false },
+				{ "day": "wednesday", "start": "01:00", "end": "01:10", "is_live": false },
+				{ "day": "wednesday", "start": "02:00", "end": "02:10", "is_live": false },
+				{ "day": "saturday", "start": "01:00", "end": "01:10", "is_live": false },
+				{ "day": "sunday", "start": "01:00", "end": "01:10", "is_live": false }
+			],
+			"expected": [
+				{ "days": [ "monday", "tuesday", "wednesday" ], "start": "00:00", "end": "00:10", "is_live": false },
+				{ "days": [ "monday", "tuesday", "wednesday", "saturday", "sunday" ], "start": "01:00", "end": "01:10", "is_live": true },
+				{ "days": [ "monday", "tuesday", "wednesday" ], "start": "02:00", "end": "02:10", "is_live": false }
+			]
+		}
+	],
+	"format_days": [
+		{ "id": "no-days", "days": [], "expected": "" },
+		{ "id": "one-day", "days": [ "wednesday" ], "expected": "Wednesday" },
+		{ "id": "two-consecutive-days", "days": [ "saturday", "sunday" ], "expected": "Saturday and Sunday" },
+		{ "id": "three-consecutive-days", "days": [ "monday", "tuesday", "wednesday" ], "expected": "Monday to Wednesday" },
+		{ "id": "weekdays", "days": [ "monday", "tuesday", "wednesday", "thursday", "friday" ], "expected": "Monday to Friday" },
+		{ "id": "whole-week", "days": [ "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday" ], "expected": "Monday to Sunday" },
+		{ "id": "scattered-days", "days": [ "monday", "wednesday", "friday" ], "expected": "Monday, Wednesday and Friday" },
+		{ "id": "range-and-single-day", "days": [ "monday", "tuesday", "wednesday", "friday" ], "expected": "Monday to Wednesday and Friday" },
+		{ "id": "two-days-and-range", "days": [ "monday", "tuesday", "thursday", "friday", "saturday" ], "expected": "Monday, Tuesday and Thursday to Saturday" },
+		{ "id": "days-out-of-order", "days": [ "wednesday", "monday", "tuesday" ], "expected": "Monday to Wednesday" },
+		{ "id": "no-wrap-from-sunday-to-monday", "days": [ "monday", "friday", "saturday", "sunday" ], "expected": "Monday and Friday to Sunday" }
+	],
+	"format_days_separators": [
+		{ "id": "range-and-single-day", "days": [ "monday", "tuesday", "wednesday", "thursday", "friday", "sunday" ], "range": "〜", "list": "、", "last": "、", "expected": "Monday〜Friday、Sunday" },
+		{ "id": "scattered-days", "days": [ "monday", "wednesday", "friday" ], "range": "〜", "list": "、", "last": "及", "expected": "Monday、Wednesday及Friday" },
+		{ "id": "two-days-and-range", "days": [ "monday", "tuesday", "thursday", "friday", "saturday" ], "range": " to ", "list": " / ", "last": " & ", "expected": "Monday / Tuesday & Thursday to Saturday" },
+		{ "id": "one-day", "days": [ "sunday" ], "range": "〜", "list": "、", "last": "及", "expected": "Sunday" }
+	],
+	"format_time": [
+		{ "id": "one-day", "days": "Monday", "time_range": "08:00-09:00", "format": "%1$s, %2$s to %3$s", "expected": "Monday, 08:00 to 09:00" },
+		{ "id": "crossing-midnight", "days": "Monday and Sunday", "time_range": "23:00-01:00", "format": "%1$s, %2$s to %3$s", "expected": "Monday and Sunday, 23:00 to 01:00" },
+		{ "id": "translated-order", "days": "lunes a viernes", "time_range": "08:00-09:00", "format": "de %2$s a %3$s, %1$s", "expected": "de 08:00 a 09:00, lunes a viernes" }
+	],
+	"next": [
+		{ "id": "no-slots", "slots": [], "now": { "day": "monday", "time": "10:00" }, "expected": null },
+		{
+			"id": "later-today",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00" },
+				{ "day": "monday", "start": "18:00", "end": "19:00" }
+			],
+			"now": { "day": "monday", "time": "10:00" },
+			"expected": { "day": "monday", "start": "18:00" }
+		},
+		{
+			"id": "another-day",
+			"slots": [ { "day": "wednesday", "start": "08:00", "end": "09:00" } ],
+			"now": { "day": "monday", "time": "10:00" },
+			"expected": { "day": "wednesday", "start": "08:00" }
+		},
+		{
+			"id": "sunday-to-monday",
+			"slots": [ { "day": "monday", "start": "08:00", "end": "09:00" } ],
+			"now": { "day": "sunday", "time": "22:00" },
+			"expected": { "day": "monday", "start": "08:00" }
+		},
+		{
+			"id": "just-ended-repeats-next-week",
+			"slots": [ { "day": "monday", "start": "08:00", "end": "09:00" } ],
+			"now": { "day": "monday", "time": "09:00" },
+			"expected": { "day": "monday", "start": "08:00" }
+		},
+		{
+			"id": "on-air",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00" },
+				{ "day": "tuesday", "start": "08:00", "end": "09:00" }
+			],
+			"now": { "day": "monday", "time": "08:30" },
+			"expected": "on-air"
+		},
+		{
+			"id": "on-air-from-its-start",
+			"slots": [ { "day": "monday", "start": "08:00", "end": "09:00" } ],
+			"now": { "day": "monday", "time": "08:00" },
+			"expected": "on-air"
+		},
+		{
+			"id": "on-air-from-yesterday-across-midnight",
+			"slots": [ { "day": "sunday", "start": "23:00", "end": "01:00" } ],
+			"now": { "day": "monday", "time": "00:30" },
+			"expected": "on-air"
+		},
+		{
+			"id": "same-time-on-several-days",
+			"slots": [
+				{ "day": "monday", "start": "08:00", "end": "09:00" },
+				{ "day": "wednesday", "start": "08:00", "end": "09:00" },
+				{ "day": "friday", "start": "08:00", "end": "09:00" }
+			],
+			"now": { "day": "wednesday", "time": "09:30" },
+			"expected": { "day": "friday", "start": "08:00" }
+		},
+		{
+			"id": "negative-offset",
+			"slots": [
+				{ "day": "monday", "start": "23:00", "end": "00:00" },
+				{ "day": "tuesday", "start": "05:00", "end": "06:00" }
+			],
+			"now": { "utc": "2026-10-20T03:30:00Z", "timezoneOffset": -5 },
+			"expected": { "day": "monday", "start": "23:00" }
+		},
+		{
+			"id": "fractional-offset",
+			"slots": [
+				{ "day": "monday", "start": "22:00", "end": "23:00" },
+				{ "day": "tuesday", "start": "02:00", "end": "03:00" }
+			],
+			"now": { "utc": "2026-10-19T20:00:00Z", "timezoneOffset": 5.5 },
+			"expected": { "day": "tuesday", "start": "02:00" }
+		}
+	]
+}

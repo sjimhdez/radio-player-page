@@ -34,7 +34,7 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 		'radplapag-admin',
 		$admin_url . 'css/admin.css',
 		array(),
-		'3.6.0'
+		'3.7.0'
 	);
 
 	if ( $is_station ) {
@@ -43,21 +43,21 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 			'radplapag-schedule-rules',
 			$admin_url . 'js/schedule-rules.js',
 			array(),
-			'3.6.0',
+			'3.7.0',
 			true
 		);
 		wp_register_script(
 			'radplapag-stream-rules',
 			$admin_url . 'js/stream-rules.js',
 			array(),
-			'3.6.0',
+			'3.7.0',
 			true
 		);
 		wp_enqueue_script(
 			'radplapag-station-admin',
 			$admin_url . 'js/station-admin.js',
 			array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules' ),
-			'3.6.0',
+			'3.7.0',
 			true
 		);
 		$post_id = filter_input( INPUT_GET, 'post', FILTER_SANITIZE_NUMBER_INT );
@@ -86,7 +86,7 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 			'radplapag-program-admin',
 			$admin_url . 'js/program-admin.js',
 			array( 'jquery', 'media-editor' ),
-			'3.6.0',
+			'3.7.0',
 			true
 		);
 	}

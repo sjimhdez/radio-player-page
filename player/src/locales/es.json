@@ -51,6 +51,11 @@
     "collapse": "Contraer",
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos",
-    "transmissionTimes": "Horarios de emisión"
+    "transmissionTimes": "Horarios de emisión",
+    "nextBroadcast": "Próxima emisión: {{day}} a las {{time}}",
+    "dayRange": "{{first}} a {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} y {{day}}",
+    "broadcastTime": "{{days}}, de {{start}} a {{end}}"
   }
 }

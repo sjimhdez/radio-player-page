@@ -41,6 +41,7 @@ export type SeedUrlKey =
 	| 'visualizer-bars'
 	| 'visualizer-particles'
 	| 'visualizer-waterfall'
+	| 'visualizer-amplitude-bars'
 	| 'draft'
 	| 'password'
 	| 'not-a-page'

@@ -92,7 +92,7 @@ describe('useConfig', () => {
     expect(resolve().themeColor).toBe('neutral')
   })
 
-  it.each(['oscilloscope', 'bars', 'particles', 'waterfall'])(
+  it.each(['oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars'])(
     'accepts the visualizer %s',
     (visualizer) => {
       setGlobals({ ...CONFIG, visualizer })
@@ -101,7 +101,7 @@ describe('useConfig', () => {
     },
   )
 
-  it.each(['spectrum', 'Bars', ''])(
+  it.each(['spectrum', 'Bars', '', 'amplitude_bars'])(
     'replaces the visualizer %j with oscilloscope',
     (visualizer) => {
       setGlobals({ ...CONFIG, visualizer })

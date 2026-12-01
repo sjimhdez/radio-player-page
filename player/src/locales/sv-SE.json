@@ -50,6 +50,11 @@
     "collapse": "Fäll ihop",
     "showMore": "Visa mer",
     "showLess": "Visa mindre",
-    "transmissionTimes": "Sändningstider"
+    "transmissionTimes": "Sändningstider",
+    "nextBroadcast": "Sänds nästa gång {{day}} kl. {{time}}",
+    "dayRange": "{{first}}–{{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} och {{day}}",
+    "broadcastTime": "{{days}}, {{start}}–{{end}}"
   }
 }

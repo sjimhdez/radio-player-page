@@ -14,6 +14,8 @@ export default defineConfig( {
 				'admin/js/schedule-rules.js': { lines: 85 },
 				// Spec 0018 (A7): the stream test rules.
 				'admin/js/stream-rules.js': { lines: 85 },
+				// Spec 0030 (ADR 0080): the dismissal of the survey notice.
+				'admin/js/survey-notice.js': { lines: 85 },
 			},
 		},
 		projects: [

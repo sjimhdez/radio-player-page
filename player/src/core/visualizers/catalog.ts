@@ -56,6 +56,17 @@ const CATALOG = new Map<string, CatalogEntry>([
       },
     },
   ],
+  [
+    'amplitude-bars',
+    {
+      metadata: { id: 'amplitude-bars', dataType: 'time' },
+      load: async () => {
+        const { createAmplitudeBarsVisualizer } =
+          await import('src/core/visualizers/amplitude-bars')
+        return createAmplitudeBarsVisualizer
+      },
+    },
+  ],
 ])
 
 /** Definitions already loaded, so each chunk is imported once */

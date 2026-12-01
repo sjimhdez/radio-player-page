@@ -65,10 +65,12 @@ describe('AllProgramsModal headings (R-a11y-6)', () => {
   it('currently repeats Broadcast Times as the only heading of each program', () => {
     openModal(<AllProgramsModal open onClose={noop} />)
 
+    // Since ADR 0079 the heading also says when the radio show next airs, open or collapsed
+    // since ADR 0082.
     const headings = screen.getAllByRole('heading', { level: 3 })
     expect(headings.map((heading) => heading.textContent)).toEqual([
       'Broadcast Times',
-      'Broadcast Times',
+      'Broadcast Times, Next airs Monday at 09:00',
     ])
     expect(screen.queryByRole('heading', { name: 'Morning Show' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'News' })).toBeNull()

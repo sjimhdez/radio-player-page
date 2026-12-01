@@ -50,6 +50,11 @@
     "collapse": "Inklappen",
     "showMore": "Meer tonen",
     "showLess": "Minder tonen",
-    "transmissionTimes": "Uitzendtijden"
+    "transmissionTimes": "Uitzendtijden",
+    "nextBroadcast": "Volgende uitzending: {{day}} om {{time}}",
+    "dayRange": "{{first}} t/m {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} en {{day}}",
+    "broadcastTime": "{{days}}, {{start}} tot {{end}}"
   }
 }

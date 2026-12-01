@@ -414,6 +414,105 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Puts a ten-minute news bulletin every hour of the week on the `Silent`
+	 * station, the third one; at 10:55 on Wednesday, the 10:50 one is on air.
+	 */
+	private function schedule_hourly_news() {
+		$news = $this->factory_rpp->program( 'News' );
+		$day  = array();
+		for ( $hour = 0; $hour < 24; $hour++ ) {
+			$day[] = self::slot( $news, sprintf( '%02d:50', $hour ), sprintf( '%02d:00', ( $hour + 1 ) % 24 ) );
+		}
+		$this->schedules['Silent'] = array_fill_keys( array( 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday' ), $day );
+	}
+
+	/**
+	 * The list items of the broadcast times of a programs list.
+	 *
+	 * @param string $html Rendered block.
+	 * @return string[] Each `li`, whole.
+	 */
+	private static function list_items( $html ) {
+		preg_match_all( '#<li .*?</li>#', $html, $matches );
+
+		return $matches[0];
+	}
+
+	/**
+	 * The programs list writes one list item per start and end, with the days
+	 * grouped, and marks the group on air (ADR 0079).
+	 */
+	public function test_programs_list_groups_the_hourly_news() {
+		$this->schedule_hourly_news();
+
+		$items = self::list_items( $this->render_at( 'programs-list', array( 'stationIndex' => 2 ) ) );
+
+		$expected = array();
+		for ( $hour = 0; $hour < 24; $hour++ ) {
+			$text       = sprintf( 'Monday to Sunday, %02d:50 to %02d:00', $hour, ( $hour + 1 ) % 24 );
+			$expected[] = 10 === $hour
+				? '<li class="wp-block-list-item is-live" style="font-size:0.875em;"><span>On Air</span>: ' . $text . '</li>'
+				: '<li class="wp-block-list-item" style="font-size:0.875em;">' . $text . '</li>';
+		}
+		$this->assertSame( $expected, $items );
+	}
+
+	/**
+	 * The separators of the days are translatable, with their context.
+	 */
+	public function test_programs_list_translates_the_day_separators() {
+		$talk                      = $this->factory_rpp->program( 'Weekly' );
+		$this->schedules['Silent'] = array();
+		foreach ( array( 'monday', 'tuesday', 'wednesday', 'friday' ) as $day ) {
+			$this->schedules['Silent'][ $day ] = array( self::slot( $talk, '20:00', '21:00' ) );
+		}
+		$translate = function ( $translation, $text, $context, $domain ) {
+			if ( 'radio-player-page' !== $domain ) {
+				return $translation;
+			}
+			if ( 'range of days' === $context ) {
+				return '%1$s〜%2$s';
+			}
+			$formats = array(
+				'list of days'            => '%1$s、%2$s',
+				'list of days, last part' => '%1$s及%2$s',
+				'broadcast time'          => '%2$s〜%3$s %1$s',
+			);
+			return $formats[ $context ] ?? $translation;
+		};
+		add_filter( 'gettext_with_context', $translate, 10, 4 );
+
+		$items = self::list_items( $this->render_at( 'programs-list', array( 'stationIndex' => 2 ) ) );
+
+		remove_filter( 'gettext_with_context', $translate, 10 );
+		$this->assertSame( array( '<li class="wp-block-list-item" style="font-size:0.875em;">20:00〜21:00 Monday〜Wednesday及Friday</li>' ), $items );
+	}
+
+	/**
+	 * A day separator translated with a placeholder too many falls back to the
+	 * default instead of breaking the render.
+	 */
+	public function test_programs_list_ignores_a_bad_day_separator_translation() {
+		$talk                      = $this->factory_rpp->program( 'Weekly' );
+		$this->schedules['Silent'] = array();
+		foreach ( array( 'monday', 'tuesday', 'wednesday', 'friday' ) as $day ) {
+			$this->schedules['Silent'][ $day ] = array( self::slot( $talk, '20:00', '21:00' ) );
+		}
+		$translate = function ( $translation, $text, $context, $domain ) {
+			if ( 'radio-player-page' !== $domain ) {
+				return $translation;
+			}
+			return in_array( $context, array( 'range of days', 'list of days', 'list of days, last part', 'broadcast time' ), true ) ? '%1$s %2$s %3$s %4$s' : $translation;
+		};
+		add_filter( 'gettext_with_context', $translate, 10, 4 );
+
+		$items = self::list_items( $this->render_at( 'programs-list', array( 'stationIndex' => 2 ) ) );
+
+		remove_filter( 'gettext_with_context', $translate, 10 );
+		$this->assertSame( array( '<li class="wp-block-list-item" style="font-size:0.875em;">Monday to Wednesday and Friday, 20:00 to 21:00</li>' ), $items );
+	}
+
+	/**
 	 * An invalid station index renders the «No radio shows» message.
 	 */
 	public function test_programs_list_invalid_index() {

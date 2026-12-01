@@ -50,6 +50,11 @@
     "collapse": "Collapse",
     "showMore": "Show more",
     "showLess": "Show less",
-    "transmissionTimes": "Broadcast Times"
+    "transmissionTimes": "Broadcast Times",
+    "nextBroadcast": "Next airs {{day}} at {{time}}",
+    "dayRange": "{{first}} to {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} and {{day}}",
+    "broadcastTime": "{{days}}, {{start}} to {{end}}"
   }
 }

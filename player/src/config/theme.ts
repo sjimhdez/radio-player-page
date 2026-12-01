@@ -106,6 +106,25 @@ const baseThemeOptions: Omit<ThemeOptions, 'palette'> = {
         },
       },
     },
+    MuiDialog: {
+      defaultProps: {
+        maxWidth: 'sm',
+        fullWidth: true,
+      },
+      styleOverrides: {
+        // On phones the dialog takes the whole screen, without margins or rounded corners
+        paper: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            margin: 0,
+            width: '100%',
+            maxWidth: '100%',
+            height: '100%',
+            maxHeight: '100%',
+            borderRadius: 0,
+          },
+        }),
+      },
+    },
     MuiButtonBase: {
       defaultProps: {
         disableRipple: true,
@@ -318,7 +337,10 @@ export const getTheme = (colorMode: string = 'neutral', lang?: string): Theme =>
     ...baseThemeOptions,
     components: {
       ...baseThemeOptions.components,
-      MuiDialog: { defaultProps: { lang } },
+      MuiDialog: {
+        ...baseThemeOptions.components?.MuiDialog,
+        defaultProps: { ...baseThemeOptions.components?.MuiDialog?.defaultProps, lang },
+      },
       MuiPopover: { defaultProps: { lang } },
       MuiTooltip: { defaultProps: { slotProps: { popper: { lang, disablePortal: true } } } },
     },

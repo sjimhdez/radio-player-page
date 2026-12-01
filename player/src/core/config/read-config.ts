@@ -19,7 +19,13 @@ const VALID_THEMES = [
 ] as const
 
 /** The visualizer ids of the catalog; anything else falls back to the oscilloscope */
-const VALID_VISUALIZERS = ['oscilloscope', 'bars', 'particles', 'waterfall'] as const
+const VALID_VISUALIZERS = [
+  'oscilloscope',
+  'bars',
+  'particles',
+  'waterfall',
+  'amplitude-bars',
+] as const
 
 /** Whether Intl accepts the value as an IANA time zone (ADR 0046) */
 function isValidTimezone(timezone: unknown): timezone is string {

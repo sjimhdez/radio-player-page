@@ -229,6 +229,29 @@ test( 'does not skip heading levels in an expanded program of the Radio Shows mo
 	).toEqual( [] );
 } );
 
+test( 'shows the focus ring on the player buttons only with the keyboard (K133)', async ( {
+	page,
+} ) => {
+	await page.goto( readSeed().urls.always );
+	await page.getByRole( 'button', { name: 'Radio Shows' } ).click();
+	const toggle = page
+		.getByRole( 'dialog' )
+		.getByRole( 'button', { name: /^Broadcast Times/ } )
+		.first();
+	const outline = () =>
+		toggle.evaluate(
+			( element ) => getComputedStyle( element ).outlineStyle
+		);
+
+	await toggle.click();
+	expect( await outline() ).toBe( 'none' );
+
+	await page.keyboard.press( 'Tab' );
+	await page.keyboard.press( 'Shift+Tab' );
+	await expect( toggle ).toBeFocused();
+	expect( await outline() ).not.toBe( 'none' );
+} );
+
 test( 'keeps the clock, title, program and controls apart at 320 × 256 and scrolls (K61)', async ( {
 	page,
 } ) => {

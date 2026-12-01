@@ -25,7 +25,7 @@ final class Station {
 	/**
 	 * Allowed visualizers; the first one is the default.
 	 */
-	const VISUALIZERS = array( 'oscilloscope', 'bars', 'particles', 'waterfall' );
+	const VISUALIZERS = array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' );
 
 	/**
 	 * Builds the row of Radplapag_Station_Config::to_array() from raw meta.

@@ -346,7 +346,7 @@ function radplapag_render_station_details_meta_box( $post ) {
 	$mixed        = 'https' === $site_scheme && 'http' === wp_parse_url( $stream_url, PHP_URL_SCHEME );
 	$valid_themes = array( 'neutral', 'blue', 'green', 'red', 'orange', 'yellow', 'purple', 'pink' );
 	$theme        = in_array( $theme, $valid_themes, true ) ? $theme : 'neutral';
-	$valid_viz    = array( 'oscilloscope', 'bars', 'particles', 'waterfall' );
+	$valid_viz    = array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' );
 	$visualizer   = in_array( $visualizer, $valid_viz, true ) ? $visualizer : 'oscilloscope';
 
 	$pages = get_pages( array( 'post_status' => 'publish' ) );
@@ -448,6 +448,7 @@ function radplapag_render_station_details_meta_box( $post ) {
 				<option value="oscilloscope" <?php selected( $visualizer, 'oscilloscope' ); ?>><?php esc_html_e( 'Oscilloscope', 'radio-player-page' ); ?></option>
 				<option value="bars" <?php selected( $visualizer, 'bars' ); ?>><?php esc_html_e( 'Bars Spectrum', 'radio-player-page' ); ?></option>
 				<option value="waterfall" <?php selected( $visualizer, 'waterfall' ); ?>><?php esc_html_e( 'Amplitude Waterfall', 'radio-player-page' ); ?></option>
+				<option value="amplitude-bars" <?php selected( $visualizer, 'amplitude-bars' ); ?>><?php esc_html_e( 'Amplitude Bars', 'radio-player-page' ); ?></option>
 				<option value="particles" <?php selected( $visualizer, 'particles' ); ?>><?php esc_html_e( 'Spectral Particles', 'radio-player-page' ); ?></option>
 			</select>
 		</p>

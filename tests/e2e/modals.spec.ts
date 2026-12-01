@@ -129,13 +129,14 @@ test( 'shows the times without "Show more" when there is no extended description
 	const programH = card( dialog, 'E2E Program H' );
 
 	await expect( programH ).toContainText( 'Program H description.' );
+	// The times are collapsed off air (ADR 0079).
+	await programH.getByRole( 'button', { name: 'Broadcast Times' } ).click();
 	await expect(
-		programH.getByText( 'Broadcast Times', { exact: true } )
+		programH.getByText( 'Wednesday, 00:05 to 01:00', { exact: true } )
 	).toBeVisible();
 	await expect(
-		programH.getByText( 'Wednesday 00:05-01:00', { exact: true } )
-	).toBeVisible();
-	await expect( programH.getByRole( 'button' ) ).toHaveCount( 0 );
+		programH.getByRole( 'button', { name: 'Show more' } )
+	).toHaveCount( 0 );
 } );
 
 test( 'hides only the extended description until "Show more" (C6)', async ( {
@@ -148,11 +149,10 @@ test( 'hides only the extended description until "Show more" (C6)', async ( {
 		exact: true,
 	} );
 
+	// The times are collapsed off air (ADR 0079).
+	await programA.getByRole( 'button', { name: 'Broadcast Times' } ).click();
 	await expect(
-		programA.getByText( 'Broadcast Times', { exact: true } )
-	).toBeVisible();
-	await expect(
-		programA.getByText( 'Monday 06:00-10:00', { exact: true } )
+		programA.getByText( 'Monday, 06:00 to 10:00', { exact: true } )
 	).toBeVisible();
 	await expect( extended ).toBeHidden();
 
@@ -162,4 +162,73 @@ test( 'hides only the extended description until "Show more" (C6)', async ( {
 	await expect(
 		programA.getByRole( 'button', { name: 'Show less' } )
 	).toBeVisible();
+} );
+
+test( 'collapses the broadcast times off air and says when the radio show next airs', async ( {
+	page,
+} ) => {
+	await openAt( page, 'tuesday', '01:00' );
+	const dialog = await openAllPrograms( page );
+	const programA = card( dialog, 'E2E Program A' );
+	const timesA = programA.getByRole( 'button', { name: 'Broadcast Times' } );
+
+	await expect( timesA ).toHaveAttribute( 'aria-expanded', 'false' );
+	// The hidden comma is out of the flow, so engines may add spaces around it.
+	await expect( timesA ).toHaveAccessibleName(
+		/^Broadcast Times\s*,\s*Next airs Monday at 06:00$/
+	);
+	await expect( timesA ).toHaveAccessibleDescription( 'E2E Program A' );
+	await expect(
+		programA.getByText( 'Monday, 06:00 to 10:00', { exact: true } )
+	).toBeHidden();
+} );
+
+test( 'opens the broadcast times of the radio show on air from yesterday, without a summary (C4)', async ( {
+	page,
+} ) => {
+	await openAt( page, 'tuesday', '01:00' );
+	const dialog = await openAllPrograms( page );
+	const programC = card( dialog, 'E2E Program C' );
+
+	await expect(
+		programC.getByRole( 'button', { name: 'Broadcast Times' } )
+	).toHaveAttribute( 'aria-expanded', 'true' );
+	await expect(
+		programC.getByText( 'Monday, 22:00 to 02:00', { exact: true } )
+	).toBeVisible();
+	await expect( programC ).not.toContainText( 'Next airs' );
+} );
+
+test( 'groups the days that share a start and an end', async ( { page } ) => {
+	await page.goto( readSeed().urls.always );
+	const dialog = await openAllPrograms( page );
+	const programA = card( dialog, 'E2E Program A' );
+
+	await expect(
+		programA.getByRole( 'button', { name: 'Broadcast Times' } )
+	).toHaveAttribute( 'aria-expanded', 'true' );
+	await expect(
+		programA.getByText( 'Monday to Sunday, 00:00 to 00:00', {
+			exact: true,
+		} )
+	).toBeVisible();
+} );
+
+test( 'opens and closes the broadcast times with Enter and Space, keeping the focus', async ( {
+	page,
+} ) => {
+	await openAt( page, 'tuesday', '01:00' );
+	const dialog = await openAllPrograms( page );
+	const timesA = card( dialog, 'E2E Program A' ).getByRole( 'button', {
+		name: 'Broadcast Times',
+	} );
+
+	await timesA.focus();
+	await page.keyboard.press( 'Enter' );
+	await expect( timesA ).toHaveAttribute( 'aria-expanded', 'true' );
+	await expect( timesA ).toBeFocused();
+
+	await page.keyboard.press( 'Space' );
+	await expect( timesA ).toHaveAttribute( 'aria-expanded', 'false' );
+	await expect( timesA ).toBeFocused();
 } );

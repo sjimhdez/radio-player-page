@@ -66,6 +66,7 @@ function radplapag_uninstall_delete_stations(): void {
  * by its ID, in any status.
  *
  * @since 3.5.0
+ * @since 3.7.0 Deletes the start mark of the new year survey (ADR 0080).
  *
  * @return void
  */
@@ -87,6 +88,7 @@ function radplapag_uninstall_delete_site_data(): void {
 	delete_option( 'radplapag_db_version' );
 	delete_option( 'radplapag_migration_skipped_cpt_conflict' );
 	delete_option( 'radplapag_migrating' );
+	delete_option( 'radplapag_survey_since' );
 	delete_transient( 'radplapag_migrating' );
 	delete_transient( 'radplapag_migration_success_notice' );
 	delete_transient( 'radplapag_migration_error_notice' );
@@ -96,14 +98,17 @@ function radplapag_uninstall_delete_site_data(): void {
 /**
  * Remove plugin data from database.
  *
- * Deletes the options, transients and internal meta of the plugin and all station and
- * program CPT posts (and their meta), and flushes cache.
+ * Deletes the options, transients and internal meta of the plugin, all station and
+ * program CPT posts (and their meta) and the survey dismissal of every user, and
+ * flushes cache.
  * Handles both single site and multisite installations.
  *
  * @package radio-player-page
  * @since 3.1.0
  * @since 3.3.0 Deletes radplapag_program and radplapag_station posts.
  * @since 3.5.0 Deletes the legacy settings, the migration lock and every transient.
+ * @since 3.7.0 Deletes the survey dismissal of every user, once: user meta belongs to the
+ *              whole network (ADR 0080).
  *
  * @return void
  */
@@ -111,6 +116,7 @@ function radplapag_uninstall_plugin(): void {
 	radplapag_uninstall_delete_site_data();
 	radplapag_uninstall_delete_stations();
 	radplapag_uninstall_delete_programs();
+	delete_metadata( 'user', 0, 'radplapag_survey_dismissed', '', true );
 	wp_cache_flush();
 
 	if ( is_multisite() ) {

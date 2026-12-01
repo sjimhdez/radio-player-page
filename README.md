@@ -1,6 +1,6 @@
 # Radio Player Page
 
-[![Version](https://img.shields.io/badge/version-3.6.0-blue.svg)](https://wordpress.org/plugins/radio-player-page/)
+[![Version](https://img.shields.io/badge/version-3.7.0-blue.svg)](https://wordpress.org/plugins/radio-player-page/)
 [![WordPress Plugin](https://img.shields.io/wordpress/plugin/v/radio-player-page.svg)](https://wordpress.org/plugins/radio-player-page/)
 [![WordPress](https://img.shields.io/badge/WordPress-6.6%2B-blue)](https://wordpress.org/plugins/radio-player-page/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue)](https://www.php.net/)
@@ -90,11 +90,12 @@ The player clearly shows what's on air now and what's coming next, in an interfa
 
 ### Visual Customization
 
-Choose from **8 color themes** (Neutral, Blue, Green, Red, Orange, Yellow, Purple, Pink) and **4 real-time audio visualizers** (powered by Web Audio API) to match your station's brand:
+Choose from **8 color themes** (Neutral, Blue, Green, Red, Orange, Yellow, Purple, Pink) and **5 real-time audio visualizers** (powered by Web Audio API) to match your station's brand:
 
 - **Oscilloscope** – Classic waveform display (default)
 - **Bars Spectrum** – Frequency bars visualization
 - **Amplitude Waterfall** – Cascading amplitude display
+- **Amplitude Bars** – Rounded amplitude bars that scroll to the left
 - **Spectral Particles** – Dynamic particle effects
 
 Visualizers are lazy-loaded for optimal performance and only activate when audio is playing.
