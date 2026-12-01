@@ -51,6 +51,11 @@
     "collapse": "Sažmi",
     "showMore": "Prikaži više",
     "showLess": "Prikaži manje",
-    "transmissionTimes": "Vremena emitiranja"
+    "transmissionTimes": "Vremena emitiranja",
+    "nextBroadcast": "Sljedeće emitiranje: {{day}} u {{time}}",
+    "dayRange": "{{first}} – {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} i {{day}}",
+    "broadcastTime": "{{days}}, {{start}} – {{end}}"
   }
 }

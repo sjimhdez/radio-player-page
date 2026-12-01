@@ -143,7 +143,7 @@ test.describe( 'without the station clock', () => {
 } );
 
 test.describe( 'each visualizer playing', () => {
-	// Spec 0022 (A11): the four visualizers drawing, for the review by eye of
+	// Spec 0022 (A11) and 0031 (A5): the five visualizers drawing, for the review by eye of
 	// the polish. WebKit never visualizes (ADR 0033, K82).
 	test.skip(
 		( { browserName } ) => browserName === 'webkit',
@@ -155,6 +155,7 @@ test.describe( 'each visualizer playing', () => {
 		'bars',
 		'particles',
 		'waterfall',
+		'amplitude-bars',
 	] as const ) {
 		test( `playing with the ${ visualizer } visualizer`, async ( {
 			page,

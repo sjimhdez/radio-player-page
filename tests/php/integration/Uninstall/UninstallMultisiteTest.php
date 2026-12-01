@@ -68,6 +68,32 @@ final class UninstallMultisiteTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The survey start mark goes on every site, and the dismissals, which are of the
+	 * whole network, go too (ADR 0080).
+	 */
+	public function test_deletes_the_survey_mark_on_every_site_and_the_dismissals() {
+		global $wpdb;
+
+		$sites = array( get_current_blog_id(), self::factory()->blog->create(), self::factory()->blog->create() );
+		foreach ( $sites as $site ) {
+			switch_to_blog( $site );
+			update_option( 'radplapag_survey_since', 1796119200, true );
+			restore_current_blog();
+		}
+		update_user_meta( self::factory()->user->create(), 'radplapag_survey_dismissed', '1' );
+		update_user_meta( self::factory()->user->create(), 'radplapag_survey_dismissed', '1' );
+
+		UninstallTest::uninstall();
+
+		foreach ( $sites as $site ) {
+			switch_to_blog( $site );
+			$this->assertFalse( get_option( 'radplapag_survey_since' ), "Site $site" );
+			restore_current_blog();
+		}
+		$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->usermeta WHERE meta_key = %s", 'radplapag_survey_dismissed' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts the rows of every user, bypassing the cache.
+	}
+
+	/**
 	 * K7 (docs/known-issues.md, fixed in spec 0008): trashed, auto-draft and inherit
 	 * posts of a subsite go too, with their meta.
 	 */

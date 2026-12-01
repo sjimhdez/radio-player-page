@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Radio Player Page
  * Description: Give each radio station its own player page with a weekly schedule. Plays Icecast, Shoutcast, HLS, and DASH streams.
- * Version: 3.6.0
+ * Version: 3.7.0
  * Author: Santiago Jiménez H.
  * Author URI: https://santiagojimenez.dev
  * Tags: radio player, radio station, radio, icecast, shoutcast
@@ -23,7 +23,7 @@ if ( ! defined( 'RADPLAPAG_PLUGIN_FILE' ) ) {
 
 // Same as the Version header; tests/js/release-version.test.js checks it (ADR 0053).
 if ( ! defined( 'RADPLAPAG_VERSION' ) ) {
-	define( 'RADPLAPAG_VERSION', '3.6.0' );
+	define( 'RADPLAPAG_VERSION', '3.7.0' );
 }
 
 /**
@@ -428,3 +428,6 @@ function radplapag_output_clean_page() {
 	exit;
 }
 add_action( 'template_redirect', 'radplapag_output_clean_page' );
+
+// Last, so its callbacks run after the plugin's others of the same priority (ADR 0080).
+require_once plugin_dir_path( __FILE__ ) . 'includes/radplapag-survey.php';

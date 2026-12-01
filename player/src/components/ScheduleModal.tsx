@@ -86,7 +86,7 @@ const ScheduleModal = ({ open, onClose }: ScheduleModalProps) => {
         <Stack
           direction="row"
           sx={{
-            alignItems: 'center',
+            alignItems: 'start',
             justifyContent: 'center',
           }}
         >
@@ -181,8 +181,6 @@ const ScheduleModal = ({ open, onClose }: ScheduleModalProps) => {
     <Dialog
       open={open}
       onClose={onClose}
-      maxWidth="xs"
-      fullWidth
       slotProps={{
         transition: {
           onEntered: scrollToActiveProgram,
@@ -208,7 +206,9 @@ const ScheduleModal = ({ open, onClose }: ScheduleModalProps) => {
         <Stack
           ref={contentRef}
           sx={{
-            maxHeight: '70vh',
+            // On phones the dialog is full screen and the list fills what the title leaves
+            height: { xs: '100%', sm: 'auto' },
+            maxHeight: { xs: 'none', sm: '70vh' },
             overflow: 'auto',
             bgcolor: 'background.paper',
           }}

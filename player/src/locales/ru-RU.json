@@ -52,6 +52,11 @@
     "collapse": "Свернуть",
     "showMore": "Показать больше",
     "showLess": "Показать меньше",
-    "transmissionTimes": "Расписание вещания"
+    "transmissionTimes": "Расписание вещания",
+    "nextBroadcast": "Следующий эфир: {{day}}, {{time}}",
+    "dayRange": "{{first}} — {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} и {{day}}",
+    "broadcastTime": "{{days}}, {{start}}–{{end}}"
   }
 }

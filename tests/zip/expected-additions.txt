@@ -2,21 +2,10 @@
 # One path per line, relative to the plugin root (e.g. includes/src/class-autoloader.php).
 # Every new file under includes/src/ goes here in the same commit. The release
 # that moves REFERENCE_TAG empties this list.
-includes/src/wp/class-schedule-sanitizer.php
-includes/src/stream/class-url-variants.php
-includes/src/stream/class-response-classifier.php
-includes/src/stream/class-playlist-parser.php
-includes/src/stream/class-icecast-status.php
-includes/src/stream/class-prober.php
-includes/src/wp/class-stream-probe.php
-admin/js/stream-rules.js
-includes/src/player/class-structured-data.php
-player/dist/radio-player-page-{VERSION}-frame-time.min.js
-player/dist/radio-player-page-{VERSION}-levels.min.js
-player/dist/radio-player-page-{VERSION}-oscilloscope.min.js
-player/dist/radio-player-page-{VERSION}-bars.min.js
-player/dist/radio-player-page-{VERSION}-particles.min.js
-player/dist/radio-player-page-{VERSION}-waterfall.min.js
-includes/class-radplapag-station-config.php
-includes/class-radplapag-program-config.php
-includes/class-radplapag-migrator-settings-to-cpt.php
+includes/src/schedule/class-broadcast-times.php
+includes/src/survey/class-survey-window.php
+includes/radplapag-survey.php
+includes/src/wp/class-survey-notice.php
+admin/js/survey-notice.js
+player/dist/radio-player-page-{VERSION}-amplitude-bars.min.js
+player/dist/radio-player-page-{VERSION}-amplitude.min.js

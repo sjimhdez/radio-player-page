@@ -101,7 +101,7 @@ final class FieldSanitizerTest extends TestCase {
 			$input['theme_color'] = $theme;
 			$this->assertSame( $theme, Field_Sanitizer::sanitize( $input, self::is_image( true ), self::mime_type( 'audio/mpeg' ), array() )['values']['theme_color'] );
 		}
-		foreach ( array( 'oscilloscope', 'bars', 'particles', 'waterfall' ) as $visualizer ) {
+		foreach ( array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' ) as $visualizer ) {
 			$input               = self::input();
 			$input['visualizer'] = $visualizer;
 			$this->assertSame( $visualizer, Field_Sanitizer::sanitize( $input, self::is_image( true ), self::mime_type( 'audio/mpeg' ), array() )['values']['visualizer'] );

@@ -41,6 +41,16 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 			'</div>';
 	}
 
+	$day_labels = radplapag_get_schedule_day_keys_and_labels()['day_labels'];
+	/* translators: Range of three or more consecutive days, as in "Monday to Friday". %1$s: First day, %2$s: Last day. */
+	$range_format = _x( '%1$s to %2$s', 'range of days', 'radio-player-page' );
+	/* translators: Joins the days or day ranges of one broadcast time, as in "Monday, Wednesday"; the last one is joined with "list of days, last part". %1$s: The days so far, %2$s: The next day or range. */
+	$list_format = _x( '%1$s, %2$s', 'list of days', 'radio-player-page' );
+	/* translators: Joins the last day or day range of one broadcast time, as in "Monday and Wednesday" or "Monday to Wednesday and Friday". %1$s: The days so far, %2$s: The last day or range. */
+	$last_format = _x( '%1$s and %2$s', 'list of days, last part', 'radio-player-page' );
+	/* translators: One broadcast time of a radio show, as in "Monday to Friday, 08:00 to 09:00". %1$s: The days, %2$s: Start time, %3$s: End time, both as HH:MM (24-hour). */
+	$time_format = _x( '%1$s, %2$s to %3$s', 'broadcast time', 'radio-player-page' );
+
 	$html  = '<div ' . $wrapper_attributes . '>';
 	$total = count( $programs );
 	$index = 0;
@@ -81,16 +91,15 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 
 		if ( $show_schedule && ! empty( $slots ) ) {
 			$html .= '<ul class="wp-block-list">';
-			foreach ( $slots as $slot ) {
-				$day_label  = (string) ( $slot['day_label'] ?? '' );
-				$time_range = (string) ( $slot['time_range'] ?? '' );
-				$is_live    = ! empty( $slot['is_live'] );
+			// One item per start and end, with its days grouped (ADR 0079).
+			foreach ( \RadioPlayerPage\Schedule\Broadcast_Times::group( $slots ) as $group ) {
+				$days       = \RadioPlayerPage\Schedule\Broadcast_Times::format_days( $group['days'], $day_labels, $range_format, $list_format, $last_format );
 				$slot_class = 'wp-block-list-item';
-				if ( $is_live ) {
+				if ( $group['is_live'] ) {
 					$slot_class .= ' is-live';
 				}
-				$slot_text = $day_label . ' ' . $time_range;
-				if ( $is_live ) {
+				$slot_text = \RadioPlayerPage\Schedule\Broadcast_Times::format_time( $days, $group['time_range'], $time_format );
+				if ( $group['is_live'] ) {
 					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;"><span>' . esc_html__( 'On Air', 'radio-player-page' ) . '</span>: ' . esc_html( $slot_text ) . '</li>';
 				} else {
 					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;">' . esc_html( $slot_text ) . '</li>';

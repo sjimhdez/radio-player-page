@@ -3,10 +3,3 @@
 # the player assets (e.g. player/dist/radio-player-page-{VERSION}-bar-visualizer.min.js).
 # Every file the zip stops carrying goes here in the same commit. The release
 # that moves REFERENCE_TAG empties this list.
-player/dist/radio-player-page-{VERSION}-oscilloscope-visualizer.min.js
-player/dist/radio-player-page-{VERSION}-bar-visualizer.min.js
-player/dist/radio-player-page-{VERSION}-particles-visualizer.min.js
-player/dist/radio-player-page-{VERSION}-amplitude-waterfall-visualizer.min.js
-includes/data/class-radplapag-station-config.php
-includes/data/class-radplapag-program-config.php
-includes/migration/class-radplapag-migrator-settings-to-cpt.php

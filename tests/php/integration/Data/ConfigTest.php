@@ -212,7 +212,7 @@ final class ConfigTest extends WP_UnitTestCase {
 	 * Each whitelisted visualizer is kept.
 	 */
 	public function test_station_row_keeps_every_valid_visualizer() {
-		$visualizers = array( 'oscilloscope', 'bars', 'particles', 'waterfall' );
+		$visualizers = array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' );
 		foreach ( $visualizers as $i => $visualizer ) {
 			$this->factory_rpp->station(
 				'Station ' . $visualizer,

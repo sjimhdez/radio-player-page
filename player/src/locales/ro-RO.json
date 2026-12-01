@@ -51,6 +51,11 @@
     "collapse": "Restrânge",
     "showMore": "Afișează mai mult",
     "showLess": "Afișează mai puțin",
-    "transmissionTimes": "Intervale de emisiune"
+    "transmissionTimes": "Intervale de emisiune",
+    "nextBroadcast": "Următoarea difuzare: {{day}} la {{time}}",
+    "dayRange": "{{first}}–{{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} și {{day}}",
+    "broadcastTime": "{{days}}, {{start}}–{{end}}"
   }
 }

@@ -50,6 +50,11 @@
     "collapse": "Einklappen",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen",
-    "transmissionTimes": "Sendezeiten"
+    "transmissionTimes": "Sendezeiten",
+    "nextBroadcast": "Nächste Sendung: {{day}} um {{time}}",
+    "dayRange": "{{first}} bis {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} und {{day}}",
+    "broadcastTime": "{{days}}, {{start}} bis {{end}}"
   }
 }

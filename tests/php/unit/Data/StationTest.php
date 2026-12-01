@@ -20,7 +20,7 @@ final class StationTest extends TestCase {
 	 */
 	public function test_whitelists() {
 		$this->assertSame( array( 'neutral', 'blue', 'green', 'red', 'orange', 'yellow', 'purple', 'pink' ), Station::THEMES );
-		$this->assertSame( array( 'oscilloscope', 'bars', 'particles', 'waterfall' ), Station::VISUALIZERS );
+		$this->assertSame( array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' ), Station::VISUALIZERS );
 	}
 
 	/**

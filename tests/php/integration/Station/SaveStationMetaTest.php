@@ -322,12 +322,13 @@ final class SaveStationMetaTest extends WP_UnitTestCase {
 	 */
 	public function visualizer_cases() {
 		$cases = array();
-		foreach ( array( 'oscilloscope', 'bars', 'particles', 'waterfall' ) as $visualizer ) {
+		foreach ( array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' ) as $visualizer ) {
 			$cases[ $visualizer ] = array( $visualizer, $visualizer );
 		}
-		$cases['missing']   = array( null, 'oscilloscope' );
-		$cases['unknown']   = array( 'spectrum', 'oscilloscope' );
-		$cases['uppercase'] = array( 'Bars', 'bars' );
+		$cases['missing']    = array( null, 'oscilloscope' );
+		$cases['unknown']    = array( 'spectrum', 'oscilloscope' );
+		$cases['uppercase']  = array( 'Bars', 'bars' );
+		$cases['underscore'] = array( 'amplitude_bars', 'oscilloscope' );
 
 		return $cases;
 	}

@@ -311,6 +311,10 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 	update_option( 'show_avatars', 0 );
 	// Every seeded station on one page of the admin list (smoke.spec.ts counts them).
 	update_user_meta( (int) get_user_by( 'login', 'admin' )->ID, 'edit_radplapag_station_per_page', 50 );
+	// The survey starts 48 h after this mark (ADR 0080): with it at seeding time, the admin
+	// e2e never see the notice or the line. survey-notice.spec.ts moves it back.
+	update_option( 'radplapag_survey_since', time(), true );
+	delete_user_meta( (int) get_user_by( 'login', 'admin' )->ID, 'radplapag_survey_dismissed' );
 
 	$plugin_dir = dirname( __DIR__, 3 );
 	$artwork_id = radplapag_e2e_sideload( $plugin_dir . '/scripts/fixtures/assets/station-artwork.jpg', 'attachment-artwork' );
@@ -486,7 +490,7 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 		),
 	);
 
-	foreach ( array( 'oscilloscope', 'bars', 'particles', 'waterfall' ) as $visualizer ) {
+	foreach ( array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' ) as $visualizer ) {
 		$variants[ "visualizer-{$visualizer}" ] = array(
 			'title' => 'E2E Visualizer ' . ucfirst( $visualizer ),
 			'meta'  => array(

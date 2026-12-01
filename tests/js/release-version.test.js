@@ -152,8 +152,9 @@ describe( 'release version', () => {
 		const versions = [
 			...enqueueVersions( 'admin/admin.php' ),
 			...enqueueVersions( 'includes/radplapag-program-cpt.php' ),
+			...enqueueVersions( 'includes/radplapag-survey.php' ),
 		];
-		expect( versions.length ).toBeGreaterThanOrEqual( 5 );
+		expect( versions.length ).toBeGreaterThanOrEqual( 7 );
 		expect( new Set( versions ) ).toEqual( new Set( [ header ] ) );
 	} );
 } );

@@ -3,7 +3,7 @@ Contributors: sjimhdez
 Tags: radio player, radio station, radio schedule, icecast, shoutcast
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 3.6.0
+Stable tag: 3.7.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -40,7 +40,7 @@ Add your radio shows and a weekly schedule, and the player shows the radio show 
 
 = Listener experience =
 
-* **Audio visualizers** – Four real-time visualizers: Oscilloscope, Bars Spectrum, Amplitude Waterfall, and Spectral Particles. They need a stream that allows cross-origin access (CORS). In Safari, in any browser on iPhone or iPad, and with "reduce motion" turned on, the player shows a static animation instead.
+* **Audio visualizers** – Five real-time visualizers: Oscilloscope, Bars Spectrum, Amplitude Waterfall, Amplitude Bars, and Spectral Particles. They need a stream that allows cross-origin access (CORS). In Safari, in any browser on iPhone or iPad, and with "reduce motion" turned on, the player shows a static animation instead.
 * **Current song** – Optionally show the song your streaming server reports, below the station name.
 * **Lock screen and media controls** – The station name and logo appear on the lock screen, and listeners can play and pause from headphones, keyboards, and other media controls.
 * **Sleep timer** – Listeners can stop playback after 30 minutes, 1 hour, or 2 hours.
@@ -126,16 +126,25 @@ The full source code, including the player and its build tools, is on [GitHub](h
 
 == Screenshots ==
 
-1. Player page in blue with Oscilloscope visualizer.
-2. Player page in yellow with Bars Spectrum visualizer and Station Time.
-3. Player page in green with Amplitude Waterfall visualizer and sleep timer active.
-4. Player page in pink with Weekly Schedule dialog open.
-5. Player page in orange with Radio Shows dialog open.
-6. Radio Stations list.
-7. Radio Station edit screen with the Streaming URL and Player Page fields.
-8. Radio Station edit screen with Weekly Schedule.
+1. Oscilloscope visualizer on a blue player page.
+2. Bars Spectrum visualizer and Station Time on a yellow player page.
+3. Amplitude Waterfall visualizer and sleep timer countdown on a green player page.
+4. Current song, with the station name hidden, on a black-and-white player page.
+5. Weekly Schedule dialog on a pink player page.
+6. Radio Shows dialog on an orange player page.
+7. Player page in Safari on iPhone, with a static animation instead of the visualizer.
+8. Station name and logo on the iPhone lock screen, with play and pause controls.
+9. Radio Station edit screen: Streaming URL with Test Stream, Player Page, branding options, Welcome Audio, and Player Display.
+10. Radio Station edit screen with the Weekly Schedule, its time slots, and reruns.
+11. Radio Show edit screen with the descriptions and the Radio Show Image.
 
 == Changelog ==
+
+= 3.7.0 =
+* New visualizer, Amplitude Bars: rounded bars that show the stream's loudness as they scroll to the left.
+* Broadcast times are grouped by days (for example, "Monday to Friday, 06:00 to 10:00") in the Radio Shows dialog and the RPP: Radio Shows List block. In the dialog, each radio show's broadcast times are collapsed, except for the radio show on air, and the collapsed header says when the radio show next airs.
+* The player no longer shows a focus outline on buttons you click with a mouse; it still shows when you use the keyboard.
+* Through January 30, 2027, administrators see an invitation to an optional, anonymous community survey about the priorities for 2027: a notice they can dismiss on the Dashboard, the Plugins screen, and the plugin's screens. The plugin sends nothing about your site to the survey; the link opens the form in a new tab.
 
 = 3.6.0 =
 * The player reconnects automatically when the live stream drops, and only shows an error if it cannot.
@@ -184,3 +193,8 @@ The full source code, including the player and its build tools, is on [GitHub](h
 * Added Weekly Schedule block.
 * Added Radio Shows List block.
 * Radio stations and radio shows now use CPTs.
+
+== Upgrade Notice ==
+
+= 3.7.0 =
+The RPP: Radio Shows List block now lists broadcast times grouped by days: one item per group, such as "Monday to Friday, 06:00 to 10:00", instead of one per time slot, so the text of each item changes. If your theme or custom code relies on these items, check your pages.

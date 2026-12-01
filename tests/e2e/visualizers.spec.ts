@@ -11,7 +11,13 @@ import { wpCli } from './support/wp-cli';
  * by ADR 0071; the drawing itself is tested in player/src/core/visualizers/.
  */
 
-const VISUALIZERS = [ 'oscilloscope', 'bars', 'particles', 'waterfall' ];
+const VISUALIZERS = [
+	'oscilloscope',
+	'bars',
+	'particles',
+	'waterfall',
+	'amplitude-bars',
+];
 
 /**
  * Collects console errors and uncaught exceptions of the page.

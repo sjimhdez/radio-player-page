@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Release zip guard (spec 0001, phase 1):
 #   1. the zip built from the working tree lists exactly the same files as the
-#      zip built from tag v3.5.0, minus the ones declared in
+#      zip built from tag v3.6.0, minus the ones declared in
 #      tests/zip/expected-removals.txt, plus the ones declared in
 #      tests/zip/expected-additions.txt (ADR 0028, ADR 0075);
 #   2. no development path ever ends up in the zip.
@@ -12,7 +12,7 @@
 # empties the additions and removals lists (release skill, section 2).
 set -euo pipefail
 
-REFERENCE_TAG="${REFERENCE_TAG:-v3.5.0}"
+REFERENCE_TAG="${REFERENCE_TAG:-v3.6.0}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=tests/zip/asset-name.sh
 . "$ROOT/tests/zip/asset-name.sh"

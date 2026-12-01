@@ -1,61 +1,76 @@
 {
-  "_radio-player-page-3.6.0-frame-time.min.js": {
-    "file": "radio-player-page-3.6.0-frame-time.min.js",
+  "_radio-player-page-3.7.0-amplitude.min.js": {
+    "file": "radio-player-page-3.7.0-amplitude.min.js",
+    "name": "amplitude"
+  },
+  "_radio-player-page-3.7.0-frame-time.min.js": {
+    "file": "radio-player-page-3.7.0-frame-time.min.js",
     "name": "frame-time"
   },
-  "_radio-player-page-3.6.0-levels.min.js": {
-    "file": "radio-player-page-3.6.0-levels.min.js",
+  "_radio-player-page-3.7.0-levels.min.js": {
+    "file": "radio-player-page-3.7.0-levels.min.js",
     "name": "levels"
   },
   "node_modules/dashjs/dist/modern/esm/dash.all.min.js": {
-    "file": "radio-player-page-3.6.0-dash-all-min.min.js",
+    "file": "radio-player-page-3.7.0-dash-all-min.min.js",
     "name": "dash.all.min",
     "src": "node_modules/dashjs/dist/modern/esm/dash.all.min.js",
     "isDynamicEntry": true
   },
   "node_modules/hls.js/dist/hls.mjs": {
-    "file": "radio-player-page-3.6.0-hls.min.js",
+    "file": "radio-player-page-3.7.0-hls.min.js",
     "name": "hls",
     "src": "node_modules/hls.js/dist/hls.mjs",
     "isDynamicEntry": true
   },
+  "src/core/visualizers/amplitude-bars.ts": {
+    "file": "radio-player-page-3.7.0-amplitude-bars.min.js",
+    "name": "amplitude-bars",
+    "src": "src/core/visualizers/amplitude-bars.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_radio-player-page-3.7.0-amplitude.min.js",
+      "_radio-player-page-3.7.0-frame-time.min.js"
+    ]
+  },
   "src/core/visualizers/bars.ts": {
-    "file": "radio-player-page-3.6.0-bars.min.js",
+    "file": "radio-player-page-3.7.0-bars.min.js",
     "name": "bars",
     "src": "src/core/visualizers/bars.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_radio-player-page-3.6.0-frame-time.min.js",
-      "_radio-player-page-3.6.0-levels.min.js"
+      "_radio-player-page-3.7.0-frame-time.min.js",
+      "_radio-player-page-3.7.0-levels.min.js"
     ]
   },
   "src/core/visualizers/oscilloscope.ts": {
-    "file": "radio-player-page-3.6.0-oscilloscope.min.js",
+    "file": "radio-player-page-3.7.0-oscilloscope.min.js",
     "name": "oscilloscope",
     "src": "src/core/visualizers/oscilloscope.ts",
     "isDynamicEntry": true
   },
   "src/core/visualizers/particles.ts": {
-    "file": "radio-player-page-3.6.0-particles.min.js",
+    "file": "radio-player-page-3.7.0-particles.min.js",
     "name": "particles",
     "src": "src/core/visualizers/particles.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_radio-player-page-3.6.0-frame-time.min.js",
-      "_radio-player-page-3.6.0-levels.min.js"
+      "_radio-player-page-3.7.0-frame-time.min.js",
+      "_radio-player-page-3.7.0-levels.min.js"
     ]
   },
   "src/core/visualizers/waterfall.ts": {
-    "file": "radio-player-page-3.6.0-waterfall.min.js",
+    "file": "radio-player-page-3.7.0-waterfall.min.js",
     "name": "waterfall",
     "src": "src/core/visualizers/waterfall.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_radio-player-page-3.6.0-frame-time.min.js"
+      "_radio-player-page-3.7.0-amplitude.min.js",
+      "_radio-player-page-3.7.0-frame-time.min.js"
     ]
   },
   "src/main.tsx": {
-    "file": "radio-player-page-3.6.0.min.js",
+    "file": "radio-player-page-3.7.0.min.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
@@ -65,10 +80,11 @@
       "src/core/visualizers/oscilloscope.ts",
       "src/core/visualizers/bars.ts",
       "src/core/visualizers/particles.ts",
-      "src/core/visualizers/waterfall.ts"
+      "src/core/visualizers/waterfall.ts",
+      "src/core/visualizers/amplitude-bars.ts"
     ],
     "css": [
-      "radio-player-page-3.6.0.css"
+      "radio-player-page-3.7.0.css"
     ]
   }
 }

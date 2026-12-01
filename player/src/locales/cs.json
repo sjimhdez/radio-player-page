@@ -52,6 +52,11 @@
     "collapse": "Sbalit",
     "showMore": "Zobrazit více",
     "showLess": "Zobrazit méně",
-    "transmissionTimes": "Vysílací časy"
+    "transmissionTimes": "Vysílací časy",
+    "nextBroadcast": "Příští vysílání: {{day}} {{time}}",
+    "dayRange": "{{first}} až {{last}}",
+    "dayList": "{{list}}, {{day}}",
+    "dayListLast": "{{list}} a {{day}}",
+    "broadcastTime": "{{days}}, {{start}}–{{end}}"
   }
 }

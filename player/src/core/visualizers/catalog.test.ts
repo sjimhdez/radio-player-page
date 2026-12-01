@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { getDefaultVisualizer, getVisualizer } from 'src/core/visualizers/catalog'
 import { createWaterfallVisualizer } from 'src/core/visualizers/waterfall'
+import { createAmplitudeBarsVisualizer } from 'src/core/visualizers/amplitude-bars'
 import { createParticlesVisualizer } from 'src/core/visualizers/particles'
 import { createBarsVisualizer } from 'src/core/visualizers/bars'
 import { createOscilloscopeVisualizer } from 'src/core/visualizers/oscilloscope'
@@ -15,6 +16,7 @@ describe('getVisualizer', () => {
     ['bars', 'frequency'],
     ['particles', 'frequency'],
     ['waterfall', 'time'],
+    ['amplitude-bars', 'time'],
   ])('loads %s with its metadata and its factory', async (id, dataType) => {
     const config = await getVisualizer(id)
     expect(config).toMatchObject({ id, dataType })
@@ -26,6 +28,7 @@ describe('getVisualizer', () => {
     ['bars', createBarsVisualizer],
     ['particles', createParticlesVisualizer],
     ['waterfall', createWaterfallVisualizer],
+    ['amplitude-bars', createAmplitudeBarsVisualizer],
   ])('loads the factory of %s from the core', async (id, create) => {
     expect((await getVisualizer(id))?.create).toBe(create)
   })
@@ -35,7 +38,7 @@ describe('getVisualizer', () => {
     expect(await getVisualizer('particles')).toBe(first)
   })
 
-  it.each(['', 'spectrum', 'Oscilloscope'])(
+  it.each(['', 'spectrum', 'Oscilloscope', 'amplitudeBars'])(
     'returns undefined for the unknown id %j',
     async (id) => {
       expect(await getVisualizer(id)).toBeUndefined()
@@ -53,12 +56,13 @@ describe('getVisualizer', () => {
   // The particles keep the station info centered too since they move with the
   // music, as the user chose after reviewing them
   it('forces the vertical centering for bars and particles', async () => {
-    const ids = ['oscilloscope', 'bars', 'particles', 'waterfall']
+    const ids = ['oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars']
     const configs = await Promise.all(ids.map((id) => getVisualizer(id)))
     expect(configs.map((config) => config?.forceVerticalCenter ?? false)).toEqual([
       false,
       true,
       true,
+      false,
       false,
     ])
   })
