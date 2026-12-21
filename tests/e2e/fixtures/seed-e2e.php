@@ -472,6 +472,25 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 			'title' => 'E2E Song Off',
 			'meta'  => array( 'stream_url' => "{$media_icy}/live.mp3" ),
 		),
+		// Spec 0034 (A5, ADR 0086): the SEO title and description, with markup characters.
+		'seo'            => array(
+			'title' => 'E2E SEO',
+			'meta'  => array(
+				'stream_url'      => "{$media}/tone.mp3",
+				'seo_title'       => 'Rock & Roll "Live" | E2E SEO',
+				'seo_description' => 'News & "music", all day.',
+			),
+		),
+		// Spec 0033 (A11, ADR 0085): the link to the site home page, with a schedule for StreamInfo.
+		'site-link'      => array(
+			'title' => 'E2E Site Link',
+			'meta'  => array(
+				'stream_url'     => "{$media}/live.mp3",
+				'logo_id'        => $artwork_id,
+				'schedule'       => radplapag_e2e_always_on_air_schedule( $programs ),
+				'show_site_link' => '1',
+			),
+		),
 		// Pages the plugin must not intercept: their station is valid.
 		'draft'          => array(
 			'title'  => 'E2E Draft Page',
@@ -549,6 +568,46 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 			"page-{$key}"
 		);
 		radplapag_e2e_record( $key, get_permalink( $blocks_id ) );
+	}
+
+	// Pages with the player block (spec 0036): one per stream, one with two blocks, and
+	// one in each named style («variant|style»; ADR 0099 and 0102). Without a class
+	// the block is vertical.
+	$player_block_pages = array(
+		'player-block-live'       => array( 'live' ),
+		'player-block-ogg'        => array( 'ogg' ),
+		'player-block-hls'        => array( 'hls' ),
+		'player-block-dash'       => array( 'dash' ),
+		'player-block-cut'        => array( 'cut' ),
+		'player-block-nocors-mp3' => array( 'nocors-mp3' ),
+		'player-block-nocors-hls' => array( 'nocors-hls' ),
+		'player-block-broken-mp3' => array( 'broken-mp3' ),
+		'player-block-mp3'        => array( 'mp3' ),
+		'player-block-two'        => array( 'live', 'hls' ),
+		'player-block-vertical'   => array( 'mp3|vertical' ),
+		'player-block-horizontal' => array( 'mp3|horizontal' ),
+	);
+	foreach ( $player_block_pages as $key => $variants_on_page ) {
+		$content = array();
+		foreach ( $variants_on_page as $variant_and_style ) {
+			list( $variant, $style ) = explode( '|', $variant_and_style . '|' );
+			$station_id              = array_search( "station-{$variant}", radplapag_e2e_record()['ids'], true );
+			$attributes              = array( 'stationId' => (int) $station_id );
+			if ( '' !== $style ) {
+				$attributes['className'] = "is-style-{$style}";
+			}
+			$content[] = '<!-- wp:radplapag/player ' . wp_json_encode( $attributes ) . ' /-->';
+		}
+
+		$page_id = radplapag_e2e_insert(
+			array(
+				'post_type'    => 'page',
+				'post_title'   => 'E2E ' . ucwords( str_replace( '-', ' ', $key ) ),
+				'post_content' => implode( "\n\n", $content ),
+			),
+			"page-{$key}"
+		);
+		radplapag_e2e_record( $key, get_permalink( $page_id ) );
 	}
 
 	// A block saved before stationId existed: it follows its position (D2, spec 0013).

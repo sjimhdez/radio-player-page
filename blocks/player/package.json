@@ -1,0 +1,33 @@
+{
+  "name": "radplapag-player-block",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "scripts": {
+    "build": "wp-scripts build --experimental-modules",
+    "start": "wp-scripts start --experimental-modules",
+    "lint": "wp-scripts lint-js src",
+    "typecheck": "tsc --noEmit",
+    "test": "TZ=UTC vitest run",
+    "test:coverage": "TZ=UTC vitest run --coverage",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run check:size",
+    "check:size": "node scripts/check-size.mjs"
+  },
+  "dependencies": {
+    "dashjs": "^5.3.0",
+    "hls.js": "^1.7.4"
+  },
+  "devDependencies": {
+    "@babel/runtime": "^7.29.10",
+    "@vitest/coverage-v8": "5.0.5",
+    "@wordpress/interactivity": "6.0.3",
+    "@wordpress/scripts": "^37.0.0",
+    "happy-dom": "21.0.3",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5",
+    "webpack": "^5.112.0"
+  },
+  "prettier": "@wordpress/prettier-config"
+}

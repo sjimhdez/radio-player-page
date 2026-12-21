@@ -10,6 +10,7 @@ const CONFIG: PluginConfig = {
   siteTitle: 'Radio Test',
   hideTitle: true,
   showSong: true,
+  siteLink: { url: 'https://site.test/' },
   backgroundImage: 'https://site.test/bg.jpg',
   logoImage: 'https://site.test/logo.png',
   introAudioUrl: 'https://site.test/intro.mp3',
@@ -40,6 +41,7 @@ describe('readConfig', () => {
       siteTitle: '',
       hideTitle: false,
       showSong: false,
+      siteLink: null,
       backgroundImage: undefined,
       logoImage: undefined,
       introAudioUrl: undefined,
@@ -75,6 +77,26 @@ describe('readConfig', () => {
     expect(read({ ...CONFIG, adminDiagnostics }).adminDiagnostics).toEqual({
       editUrl: 'https://site.test/edit',
     })
+  })
+
+  // The link to the site home page: an http(s) url (ADR 0085).
+  it.each([
+    [{ url: 'https://site.test/' }, { url: 'https://site.test/' }],
+    [{ url: 'HTTP://site.test/' }, { url: 'HTTP://site.test/' }],
+    [{ url: 'javascript:alert(1)' }, null],
+    [{ url: '/' }, null],
+    [{ url: 7 }, null],
+    [{}, null],
+    ['https://site.test/', null],
+    [null, null],
+    [undefined, null],
+  ])('resolves siteLink %j to %j', (siteLink, expected) => {
+    expect(read({ ...CONFIG, siteLink }).siteLink).toEqual(expected)
+  })
+
+  it('keeps only url from siteLink', () => {
+    const siteLink = { url: 'https://site.test/', name: 'My Site' }
+    expect(read({ ...CONFIG, siteLink }).siteLink).toEqual({ url: 'https://site.test/' })
   })
 
   // Only true hides the station name (ADR 0054).

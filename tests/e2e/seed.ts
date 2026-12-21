@@ -37,6 +37,8 @@ export type SeedUrlKey =
 	| 'song-nocors'
 	| 'song-hls'
 	| 'song-off'
+	| 'seo'
+	| 'site-link'
 	| 'visualizer-oscilloscope'
 	| 'visualizer-bars'
 	| 'visualizer-particles'
@@ -48,7 +50,19 @@ export type SeedUrlKey =
 	| 'no-station'
 	| 'blocks'
 	| 'blocks-always-on'
-	| 'blocks-legacy';
+	| 'blocks-legacy'
+	| 'player-block-live'
+	| 'player-block-ogg'
+	| 'player-block-hls'
+	| 'player-block-dash'
+	| 'player-block-cut'
+	| 'player-block-nocors-mp3'
+	| 'player-block-nocors-hls'
+	| 'player-block-broken-mp3'
+	| 'player-block-mp3'
+	| 'player-block-two'
+	| 'player-block-vertical'
+	| 'player-block-horizontal';
 
 export interface Seed {
 	/** The dev station of scripts/fixtures/seed.php. */

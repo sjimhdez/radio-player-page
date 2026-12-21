@@ -31,33 +31,39 @@ final class StationTest extends TestCase {
 			12,
 			'Radio One',
 			array(
-				'radplapag_station_stream_url'     => 'https://example.com/live.mp3',
-				'radplapag_station_player_page'    => '34',
-				'radplapag_station_background_id'  => '5',
-				'radplapag_station_logo_id'        => '6',
-				'radplapag_station_intro_audio_id' => '7',
-				'radplapag_station_theme_color'    => 'blue',
-				'radplapag_station_visualizer'     => 'bars',
-				'radplapag_station_schedule'       => '{"monday":[{"program_id":"3","start":"08:00","end":"09:00"}]}',
-				'radplapag_station_hide_title'     => '1',
-				'radplapag_station_show_song'      => '1',
+				'radplapag_station_stream_url'      => 'https://example.com/live.mp3',
+				'radplapag_station_player_page'     => '34',
+				'radplapag_station_background_id'   => '5',
+				'radplapag_station_logo_id'         => '6',
+				'radplapag_station_intro_audio_id'  => '7',
+				'radplapag_station_theme_color'     => 'blue',
+				'radplapag_station_visualizer'      => 'bars',
+				'radplapag_station_schedule'        => '{"monday":[{"program_id":"3","start":"08:00","end":"09:00"}]}',
+				'radplapag_station_hide_title'      => '1',
+				'radplapag_station_show_song'       => '1',
+				'radplapag_station_show_site_link'  => '1',
+				'radplapag_station_seo_title'       => 'Radio One | Live',
+				'radplapag_station_seo_description' => 'News and music.',
 			)
 		);
 
 		$this->assertSame(
 			array(
-				'id'             => 12,
-				'stream_url'     => 'https://example.com/live.mp3',
-				'player_page'    => 34,
-				'station_title'  => 'Radio One',
-				'hide_title'     => true,
-				'show_song'      => true,
-				'background_id'  => 5,
-				'logo_id'        => 6,
-				'intro_audio_id' => 7,
-				'theme_color'    => 'blue',
-				'visualizer'     => 'bars',
-				'schedule'       => array(
+				'id'              => 12,
+				'stream_url'      => 'https://example.com/live.mp3',
+				'player_page'     => 34,
+				'station_title'   => 'Radio One',
+				'hide_title'      => true,
+				'show_song'       => true,
+				'show_site_link'  => true,
+				'seo_title'       => 'Radio One | Live',
+				'seo_description' => 'News and music.',
+				'background_id'   => 5,
+				'logo_id'         => 6,
+				'intro_audio_id'  => 7,
+				'theme_color'     => 'blue',
+				'visualizer'      => 'bars',
+				'schedule'        => array(
 					'monday' => array(
 						array(
 							'program_id' => '3',
@@ -77,18 +83,21 @@ final class StationTest extends TestCase {
 	public function test_row_without_meta() {
 		$this->assertSame(
 			array(
-				'id'             => 3,
-				'stream_url'     => '',
-				'player_page'    => 0,
-				'station_title'  => '',
-				'hide_title'     => false,
-				'show_song'      => false,
-				'background_id'  => 0,
-				'logo_id'        => 0,
-				'intro_audio_id' => 0,
-				'theme_color'    => 'neutral',
-				'visualizer'     => 'oscilloscope',
-				'schedule'       => array(),
+				'id'              => 3,
+				'stream_url'      => '',
+				'player_page'     => 0,
+				'station_title'   => '',
+				'hide_title'      => false,
+				'show_song'       => false,
+				'show_site_link'  => false,
+				'seo_title'       => '',
+				'seo_description' => '',
+				'background_id'   => 0,
+				'logo_id'         => 0,
+				'intro_audio_id'  => 0,
+				'theme_color'     => 'neutral',
+				'visualizer'      => 'oscilloscope',
+				'schedule'        => array(),
 			),
 			Station::row( 3, '', array() )
 		);
@@ -144,6 +153,67 @@ final class StationTest extends TestCase {
 			'one'     => array( array( 'radplapag_station_show_song' => '1' ), true ),
 			'empty'   => array( array( 'radplapag_station_show_song' => '' ), false ),
 			'zero'    => array( array( 'radplapag_station_show_song' => '0' ), false ),
+		);
+	}
+
+	/**
+	 * The show site link meta is true only when it is truthy, like hide title (ADR 0085).
+	 *
+	 * @dataProvider data_show_site_link
+	 *
+	 * @param array<string, mixed> $meta     Raw meta.
+	 * @param bool                 $expected Expected show_site_link.
+	 */
+	public function test_show_site_link( $meta, $expected ) {
+		$this->assertSame( $expected, Station::row( 1, 'Radio', $meta )['show_site_link'] );
+	}
+
+	/**
+	 * Raw show site link meta and the expected value.
+	 *
+	 * @return array<string, array{0: array<string, mixed>, 1: bool}>
+	 */
+	public function data_show_site_link() {
+		return array(
+			'missing' => array( array(), false ),
+			'one'     => array( array( 'radplapag_station_show_site_link' => '1' ), true ),
+			'empty'   => array( array( 'radplapag_station_show_site_link' => '' ), false ),
+			'zero'    => array( array( 'radplapag_station_show_site_link' => '0' ), false ),
+		);
+	}
+
+	/**
+	 * The SEO title and description are the stored string, as stored; missing
+	 * or not a string, '' (ADR 0086).
+	 *
+	 * @dataProvider data_seo_fields
+	 *
+	 * @param mixed  $value    Raw meta value; null leaves the key out.
+	 * @param string $expected Expected value of both keys.
+	 */
+	public function test_seo_fields( $value, $expected ) {
+		$meta = null === $value ? array() : array(
+			'radplapag_station_seo_title'       => $value,
+			'radplapag_station_seo_description' => $value,
+		);
+		$row  = Station::row( 1, 'Radio', $meta );
+
+		$this->assertSame( $expected, $row['seo_title'] );
+		$this->assertSame( $expected, $row['seo_description'] );
+	}
+
+	/**
+	 * Raw SEO meta and the expected value.
+	 *
+	 * @return array<string, array{0: mixed, 1: string}>
+	 */
+	public function data_seo_fields() {
+		return array(
+			'missing'    => array( null, '' ),
+			'empty'      => array( '', '' ),
+			'text'       => array( 'Rock & Roll "Live"', 'Rock & Roll "Live"' ),
+			'not string' => array( array( 'x' ), '' ),
+			'false'      => array( false, '' ),
 		);
 	}
 

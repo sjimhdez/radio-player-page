@@ -79,12 +79,24 @@
 .radplapag-field-wrap[data-field="hide_title"] {
 	margin-top: 0;
 }
-/* The description goes right below its checkbox (ADR 0068). */
-.radplapag-field-wrap[data-field="show_song"] {
+/* The description goes right below its checkbox (ADR 0068, 0085). */
+.radplapag-field-wrap[data-field="show_song"],
+.radplapag-field-wrap[data-field="show_site_link"] {
 	margin-bottom: 0;
 }
-.radplapag-field-wrap[data-field="show_song"] + .description {
+.radplapag-field-wrap[data-field="show_song"] + .description,
+.radplapag-field-wrap[data-field="show_site_link"] + .description {
 	margin-top: 4px;
+}
+
+/* SEO box (ADR 0086): the help and the counter, each on its own line below the field. */
+.radplapag-field-wrap[data-field^="seo_"] .description,
+.radplapag-seo-count {
+	display: block;
+	margin-top: 4px;
+}
+.radplapag-seo-count:empty {
+	display: none;
 }
 
 /* Shared logo/image block (Program Image, Station Logo, Station Background) */

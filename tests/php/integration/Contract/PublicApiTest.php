@@ -33,15 +33,17 @@ final class PublicApiTest extends WP_UnitTestCase {
 	 */
 	const FUNCTIONS = array(
 		'radio-player-page.php'                      => array(
-			'radplapag_map_cpt_meta_cap'             => '(array $caps, string $cap, int $user_id, array $args): array',
-			'radplapag_register_schedule_block'      => '()',
+			'radplapag_map_cpt_meta_cap'                   => '(array $caps, string $cap, int $user_id, array $args): array',
+			'radplapag_register_schedule_block'            => '()',
 			'radplapag_enqueue_schedule_block_editor_assets' => '()',
-			'radplapag_register_programs_list_block' => '()',
+			'radplapag_register_programs_list_block'       => '()',
 			'radplapag_enqueue_programs_list_block_editor_assets' => '()',
-			'radplapag_register_now_playing_block'   => '()',
+			'radplapag_register_now_playing_block'         => '()',
 			'radplapag_enqueue_now_playing_block_editor_assets' => '()',
-			'radplapag_get_station_for_current_page' => '()',
-			'radplapag_output_clean_page'            => '()',
+			'radplapag_register_player_block'              => '(): void',
+			'radplapag_enqueue_player_block_editor_assets' => '(): void',
+			'radplapag_get_station_for_current_page'       => '()',
+			'radplapag_output_clean_page'                  => '()',
 		),
 		'admin/admin-strings.php'                    => array(
 			'radplapag_get_admin_strings' => '(): array',
@@ -99,6 +101,7 @@ final class PublicApiTest extends WP_UnitTestCase {
 			'radplapag_add_station_meta_boxes'           => '()',
 			'radplapag_render_station_details_meta_box'  => '($post)',
 			'radplapag_render_station_schedule_meta_box' => '($post)',
+			'radplapag_render_station_seo_meta_box'      => '($post)',
 			'radplapag_save_station_meta'                => '($post_id)',
 			'radplapag_station_schedule_errors_notice'   => '()',
 			'radplapag_station_redirect_without_message' => '($location, $post_id)',

@@ -1,0 +1,64 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "radplapag/player",
+	"version": "1.0.0",
+	"title": "RPP: Radio Player",
+	"category": "widgets",
+	"keywords": [ "listen live", "live stream", "livestream", "audio" ],
+	"description": "Play a radio station's live stream on any page, with its image, name, and the radio show on air.",
+	"textdomain": "radio-player-page",
+	"editorScript": "file:./build/index.js",
+	"viewScriptModule": "file:./build/view.js",
+	"style": "file:./build/style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"stationId": {
+			"type": "number",
+			"default": 0
+		},
+		"stationIndex": {
+			"type": "number",
+			"default": 0
+		},
+		"showImage": {
+			"type": "boolean",
+			"default": true
+		},
+		"showTitle": {
+			"type": "boolean",
+			"default": true
+		},
+		"accentColor": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"styles": [
+		{
+			"name": "vertical",
+			"label": "Vertical",
+			"isDefault": true
+		},
+		{
+			"name": "horizontal",
+			"label": "Horizontal"
+		}
+	],
+	"supports": {
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true
+		},
+		"html": false,
+		"interactivity": true
+	}
+}

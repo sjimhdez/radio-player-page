@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * @since 2.0.1
  * @since 3.3.0 Split: station-admin.js on station screen only; CSS on station + program.
  * @since 3.6.0 Registers stream-rules.js and localizes the "Test stream" AJAX URL and nonce.
+ * @since 3.8.0 Registers seo-rules.js and localizes the site name for the SEO placeholders (ADR 0086).
  *
  * @param string $hook_suffix Current admin page (e.g. post-new.php, post.php).
  * @return void
@@ -34,7 +35,7 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 		'radplapag-admin',
 		$admin_url . 'css/admin.css',
 		array(),
-		'3.7.0'
+		'3.8.0'
 	);
 
 	if ( $is_station ) {
@@ -43,21 +44,28 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 			'radplapag-schedule-rules',
 			$admin_url . 'js/schedule-rules.js',
 			array(),
-			'3.7.0',
+			'3.8.0',
 			true
 		);
 		wp_register_script(
 			'radplapag-stream-rules',
 			$admin_url . 'js/stream-rules.js',
 			array(),
-			'3.7.0',
+			'3.8.0',
+			true
+		);
+		wp_register_script(
+			'radplapag-seo-rules',
+			$admin_url . 'js/seo-rules.js',
+			array(),
+			'3.8.0',
 			true
 		);
 		wp_enqueue_script(
 			'radplapag-station-admin',
 			$admin_url . 'js/station-admin.js',
-			array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules' ),
-			'3.7.0',
+			array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules', 'radplapag-seo-rules' ),
+			'3.8.0',
 			true
 		);
 		$post_id = filter_input( INPUT_GET, 'post', FILTER_SANITIZE_NUMBER_INT );
@@ -74,6 +82,10 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 					'assignedPlayerPages' => function_exists( 'radplapag_get_player_pages_assigned_to_other_stations' )
 						? radplapag_get_player_pages_assigned_to_other_stations( $post_id )
 						: array(),
+					// The fallback of the SEO placeholders, decoded once as on the player page (ADR 0086).
+					'seo'                 => array(
+						'siteName' => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+					),
 					// "Test stream" (spec 0018, ADR 0064).
 					'probe'               => array(
 						'ajaxUrl' => admin_url( 'admin-ajax.php' ),
@@ -86,7 +98,7 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 			'radplapag-program-admin',
 			$admin_url . 'js/program-admin.js',
 			array( 'jquery', 'media-editor' ),
-			'3.7.0',
+			'3.8.0',
 			true
 		);
 	}

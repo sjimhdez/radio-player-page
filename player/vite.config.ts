@@ -18,6 +18,8 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     manifest: 'manifest.json',
+    // Licenses of the bundled third-party packages, versioned like the assets (K93).
+    license: { fileName: `${prefix}-licenses.md` },
     // Vite 6 default ('modules'); Vite 7+ raised it. Kept so supported browsers don't change.
     target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     rolldownOptions: {

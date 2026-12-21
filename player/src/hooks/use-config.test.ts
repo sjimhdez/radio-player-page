@@ -40,9 +40,10 @@ describe('useConfig', () => {
   it('returns valid globals as they are', () => {
     setGlobals(CONFIG, PROGRAMS, SCHEDULE)
 
-    // adminDiagnostics is resolved to null when absent (ADR 0065).
+    // adminDiagnostics and siteLink are resolved to null when absent (ADR 0065, 0085).
     expect(resolve()).toEqual({
       ...CONFIG,
+      siteLink: null,
       adminDiagnostics: null,
       programs: PROGRAMS,
       schedule: SCHEDULE,
@@ -55,6 +56,7 @@ describe('useConfig', () => {
       siteTitle: '',
       hideTitle: false,
       showSong: false,
+      siteLink: null,
       backgroundImage: undefined,
       logoImage: undefined,
       introAudioUrl: undefined,

@@ -200,6 +200,7 @@ final class SupportTest extends WP_UnitTestCase {
 			array( 'init', 'radplapag_register_schedule_block', 10, 1 ),
 			array( 'init', 'radplapag_register_programs_list_block', 10, 1 ),
 			array( 'init', 'radplapag_register_now_playing_block', 10, 1 ),
+			array( 'init', 'radplapag_register_player_block', 10, 1 ),
 			array( 'template_redirect', 'radplapag_output_clean_page', 10, 1 ),
 			array( 'admin_init', 'radplapag_maybe_clear_migration_conflict_flag', 5, 1 ),
 			array( 'admin_init', 'radplapag_handle_migration_notice_dismiss', 15, 1 ),
@@ -218,6 +219,7 @@ final class SupportTest extends WP_UnitTestCase {
 			array( 'enqueue_block_editor_assets', 'radplapag_enqueue_schedule_block_editor_assets', 10, 1 ),
 			array( 'enqueue_block_editor_assets', 'radplapag_enqueue_programs_list_block_editor_assets', 10, 1 ),
 			array( 'enqueue_block_editor_assets', 'radplapag_enqueue_now_playing_block_editor_assets', 10, 1 ),
+			array( 'enqueue_block_editor_assets', 'radplapag_enqueue_player_block_editor_assets', 10, 1 ),
 			array( 'upgrader_process_complete', 'radplapag_on_upgrader_process_complete', 10, 2 ),
 			array( 'map_meta_cap', 'radplapag_map_cpt_meta_cap', 10, 4 ),
 			array( 'user_has_cap', 'radplapag_grant_station_caps_to_manage_options', 10, 4 ),
@@ -295,6 +297,28 @@ final class SupportTest extends WP_UnitTestCase {
 			),
 			$factory->names()
 		);
+	}
+
+	/**
+	 * Factory passes the GMT date of each post, a minute in the past, so a published
+	 * station never turns `future` in the local hour that repeats when daylight saving
+	 * time ends (K105).
+	 */
+	public function test_factory_passes_a_past_gmt_date() {
+		$dates   = array();
+		$capture = static function ( $data, $postarr, $unsanitized_postarr ) use ( &$dates ) {
+			$dates[] = isset( $unsanitized_postarr['post_date_gmt'] ) ? (string) $unsanitized_postarr['post_date_gmt'] : '';
+			return $data;
+		};
+		add_filter( 'wp_insert_post_data', $capture, 10, 3 );
+
+		$station = ( new Factory() )->station( 'Radio One' );
+
+		remove_filter( 'wp_insert_post_data', $capture, 10 );
+		$this->assertCount( 1, $dates );
+		$this->assertNotSame( '', $dates[0] );
+		$this->assertLessThanOrEqual( time(), strtotime( $dates[0] . ' UTC' ) );
+		$this->assertSame( 'publish', get_post_status( $station ) );
 	}
 
 	/**

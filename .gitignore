@@ -37,7 +37,7 @@ CLAUDE.local.md
 !tests/coverage/
 
 # Release zip (spec 0016, 3.3)
-release/
+/release/
 
 # Translate skill: the worksheets, the output and the reviewer feedback are
 # kept; the downloads from translate.wordpress.org are not.

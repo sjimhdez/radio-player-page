@@ -11,5 +11,6 @@ parameters:
 		- includes
 		- admin
 		- blocks/now-playing/render.php
+		- blocks/player/render.php
 		- blocks/programs-list/render.php
 		- blocks/schedule/render.php

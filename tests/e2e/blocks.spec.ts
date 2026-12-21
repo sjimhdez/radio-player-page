@@ -179,7 +179,7 @@ function insertBlocks( page: Page ) {
 function insertBlock(
 	page: Page,
 	name: string,
-	attributes: Record< string, number >
+	attributes: Record< string, number | string >
 ) {
 	return page.evaluate(
 		( [ blockName, attrs ] ) => {
@@ -579,5 +579,274 @@ test.describe( 'blocks: editor', () => {
 						.isEditedPostDirty() as boolean
 			)
 		).toBe( false );
+	} );
+} );
+
+// Spec 0036 (ADR 0096): the player block in the editor. The preview is the
+// server render and never plays; the accent sits in the block color panel,
+// with Text and Background on WP 6.6 and alone on newer WP.
+test.describe( 'blocks: player block in the editor', () => {
+	test.use( { storageState: ADMIN_STATE } );
+
+	const PLAYER = 'radplapag/player';
+
+	/**
+	 * The player block attributes the test changes.
+	 *
+	 * @param page     Editor page.
+	 * @param clientId Block client ID.
+	 */
+	function playerAttributesOf( page: Page, clientId: string ) {
+		return page.evaluate( ( id ) => {
+			// @ts-expect-error -- wp is the editor global.
+			const { showImage, showTitle, accentColor } = window.wp.data
+				.select( 'core/block-editor' )
+				.getBlockAttributes( id );
+			return { showImage, showTitle, accentColor } as {
+				showImage: boolean;
+				showTitle: boolean;
+				accentColor: string;
+			};
+		}, clientId );
+	}
+
+	test( 'the player block previews the chosen station, its switches and its accent without playing', async ( {
+		page,
+	} ) => {
+		const streamRequests: string[] = [];
+		page.on( 'request', ( request ) => {
+			if ( /\.(mp3|ogg|m3u8|mpd)(\?|$)/.test( request.url() ) ) {
+				streamRequests.push( request.url() );
+			}
+		} );
+		await openNewPost( page );
+		const first = page.waitForResponse( ( response ) =>
+			decodeURIComponent( response.url() ).includes(
+				`/block-renderer/${ PLAYER }?`
+			)
+		);
+		const clientId = await insertBlock( page, PLAYER, {} );
+		await first;
+		await chooseStation( page, clientId, SCHEDULED_STATION );
+
+		const canvas = await editorCanvas( page );
+		const card = canvas.locator( `[data-type="${ PLAYER }"]` );
+		await expect(
+			card.locator( '.wp-block-radplapag-player__name' )
+		).toHaveText( SCHEDULED_STATION );
+		await expect(
+			card.locator( '.wp-block-radplapag-player__image img' )
+		).toBeVisible();
+
+		// The Play button of the preview does nothing.
+		await card.getByRole( 'button', { name: 'Play', exact: true } ).click();
+
+		const { inspector } = await inspectBlock( page, clientId );
+		const toggle = async ( label: string ) => {
+			const preview = page.waitForResponse( ( response ) =>
+				decodeURIComponent( response.url() ).includes(
+					`/block-renderer/${ PLAYER }?`
+				)
+			);
+			await inspector
+				.getByRole( 'checkbox', { name: label, exact: true } )
+				.click();
+			await preview;
+		};
+		await toggle( 'Show station image' );
+		await expect(
+			card.locator( '.wp-block-radplapag-player__image' )
+		).toHaveCount( 0 );
+		await toggle( 'Show station name' );
+		await expect(
+			card.locator( '.wp-block-radplapag-player__name' )
+		).toHaveClass( /wp-block-radplapag-player__visually-hidden/ );
+		expect( await playerAttributesOf( page, clientId ) ).toMatchObject( {
+			showImage: false,
+			showTitle: false,
+		} );
+
+		const styles = page.getByRole( 'tab', { name: 'Styles' } );
+		if ( await styles.count() ) {
+			await styles.click();
+		}
+		const accent = inspector.getByRole( 'button', {
+			name: 'Accent',
+			exact: true,
+		} );
+		await expect( accent ).toBeVisible();
+		// WP 6.6: one Color panel with Text, Background and Accent; newer WP
+		// moves Text and Background to Typography and Background.
+		const textColor = inspector.getByRole( 'button', {
+			name: 'Color Text styles',
+			exact: true,
+		} );
+		// The admin body names the WordPress branch, such as branch-6-6.
+		const isWp66 = await page.evaluate( () =>
+			document.body.classList.contains( 'branch-6-6' )
+		);
+		if ( isWp66 ) {
+			await expect( textColor ).toBeVisible();
+			await expect(
+				inspector.getByRole( 'button', {
+					name: 'Color Background styles',
+					exact: true,
+				} )
+			).toBeVisible();
+		} else {
+			await expect( textColor ).toBeHidden();
+		}
+		const preview = page.waitForResponse( ( response ) =>
+			decodeURIComponent( response.url() ).includes(
+				'attributes[accentColor]=#'
+			)
+		);
+		await accent.click();
+		await page
+			.locator( '.components-circular-option-picker__option' )
+			.first()
+			.click();
+		await preview;
+		const { accentColor } = await playerAttributesOf( page, clientId );
+		expect( accentColor ).toMatch( /^#[0-9a-fA-F]{3,8}$/ );
+		await expect(
+			card.locator( '.wp-block-radplapag-player' )
+		).toHaveAttribute(
+			'style',
+			new RegExp( `--radplapag-player-accent:${ accentColor }`, 'i' )
+		);
+
+		expect( streamRequests ).toEqual( [] );
+	} );
+
+	// Vertical by default, horizontal by name (ADR 0102).
+	test( 'the player block offers the vertical style and previews it', async ( {
+		page,
+	} ) => {
+		await openNewPost( page );
+		const first = page.waitForResponse( ( response ) =>
+			decodeURIComponent( response.url() ).includes(
+				`/block-renderer/${ PLAYER }?`
+			)
+		);
+		const clientId = await insertBlock( page, PLAYER, {} );
+		await first;
+		await chooseStation( page, clientId, SCHEDULED_STATION );
+		// The wrapper is the card in the editor: a fresh block is a grid with the
+		// button in the middle column.
+		const canvas = await editorCanvas( page );
+		const card = canvas.locator( `[data-type="${ PLAYER }"]` );
+		await expect( card ).toHaveCSS( 'display', 'grid' );
+		await expect(
+			card.locator( '.wp-block-radplapag-player__button' )
+		).toHaveCSS( 'grid-column-start', '2' );
+		// The parts of the card are laid out by the wrapper, as on the front: the
+		// div of ServerSideRender makes no box. The image takes the content width.
+		await expect(
+			card.locator( '.wp-block-radplapag-player__preview' )
+		).toHaveCSS( 'display', 'contents' );
+		const widths = await card.evaluate( ( element ) => {
+			const style = getComputedStyle( element );
+			return {
+				content:
+					element.clientWidth -
+					parseFloat( style.paddingLeft ) -
+					parseFloat( style.paddingRight ),
+				image: element.querySelector( 'img' )!.getBoundingClientRect()
+					.width,
+			};
+		} );
+		expect( widths.image ).toBeCloseTo( widths.content, 0 );
+
+		const { inspector } = await inspectBlock( page, clientId );
+		// Newer WP keeps the block styles in the Styles tab.
+		const styles = page.getByRole( 'tab', { name: 'Styles' } );
+		if ( await styles.count() ) {
+			await styles.click();
+		}
+		const vertical = inspector.getByRole( 'button', {
+			name: 'Vertical',
+			exact: true,
+		} );
+		await expect( vertical ).toHaveClass( /is-active/ );
+		await expect(
+			inspector.getByRole( 'button', { name: 'Default', exact: true } )
+		).toHaveCount( 0 );
+		await inspector
+			.getByRole( 'button', { name: 'Horizontal', exact: true } )
+			.click();
+
+		const className = await page.evaluate(
+			( id ) =>
+				// @ts-expect-error -- wp is the editor global.
+				window.wp.data
+					.select( 'core/block-editor' )
+					.getBlockAttributes( id ).className as string,
+			clientId
+		);
+		expect( className ).toBe( 'is-style-horizontal' );
+		// The card inside the preview takes no vertical rule: the image is back
+		// to 64px, to the left of the text.
+		await expect( card ).toHaveClass( /is-style-horizontal/ );
+		await expect( card ).toHaveCSS( 'display', 'flex' );
+		await expect( card.locator( 'img' ) ).toHaveCSS( 'width', '64px' );
+	} );
+
+	test( 'the player block preview lays out the card as the front', async ( {
+		page,
+	} ) => {
+		await openNewPost( page );
+		const first = page.waitForResponse( ( response ) =>
+			decodeURIComponent( response.url() ).includes(
+				`/block-renderer/${ PLAYER }?`
+			)
+		);
+		const clientId = await insertBlock( page, PLAYER, {
+			className: 'is-style-horizontal',
+		} );
+		await first;
+		await chooseStation( page, clientId, SCHEDULED_STATION );
+		const canvas = await editorCanvas( page );
+		const card = canvas.locator( `[data-type="${ PLAYER }"]` );
+		await expect(
+			card.locator( '.wp-block-radplapag-player__button' )
+		).toBeVisible();
+
+		// Horizontal: image, text and button side by side in one row.
+		const boxes = await card.evaluate( ( element ) =>
+			[ 'image', 'info', 'button' ].map( ( part ) => {
+				const box = element
+					.querySelector( `.wp-block-radplapag-player__${ part }` )!
+					.getBoundingClientRect();
+				return { left: box.left, top: box.top, bottom: box.bottom };
+			} )
+		);
+		const [ image, info, button ] = boxes;
+		expect( info.left ).toBeGreaterThan( image.left );
+		expect( button.left ).toBeGreaterThan( info.left );
+		expect( button.top ).toBeLessThan( info.bottom );
+		expect( info.top ).toBeLessThan( image.bottom );
+	} );
+
+	test( 'the player block without a station previews its notice', async ( {
+		page,
+	} ) => {
+		await openNewPost( page );
+		const preview = page.waitForResponse( ( response ) =>
+			decodeURIComponent( response.url() ).includes(
+				`/block-renderer/${ PLAYER }?`
+			)
+		);
+		const clientId = await insertBlock( page, PLAYER, {
+			stationIndex: 999,
+		} );
+		await preview;
+		const { inspector, select } = await inspectBlock( page, clientId );
+		await expect( inspector ).toContainText( MISSING_NOTICE );
+		await expect( select ).toHaveValue( '' );
+		const canvas = await editorCanvas( page );
+		await expect(
+			canvas.locator( `[data-type="${ PLAYER }"] .is-empty` )
+		).toContainText( 'Radio Player: choose a published radio station.' );
 	} );
 } );

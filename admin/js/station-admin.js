@@ -1194,6 +1194,72 @@
 		} );
 	}
 
+	// SEO box (ADR 0086): a counter that never blocks the save, and the
+	// placeholders of the defaults, remade when the station title changes.
+	function seoRules() {
+		return window.radplapagSeoRules;
+	}
+
+	const SEO_FIELDS = [ 'seo_title', 'seo_description' ];
+
+	function paintSeoCounter( field ) {
+		const input = document.getElementById( 'radplapag_station_' + field );
+		const count = document.getElementById(
+			'radplapag_station_' + field + '_count'
+		);
+		if ( ! input || ! count ) {
+			return;
+		}
+		const counter = seoRules().counter( field, input.value, {
+			seoCount: decodeEntities( s.seoCount || '' ),
+			seoCountOver: decodeEntities( s.seoCountOver || '' ),
+		} );
+		count.textContent = counter.text;
+		count.classList.toggle( 'radplapag-field-notice', counter.over );
+	}
+
+	function paintSeoPlaceholders( title ) {
+		const seo = l10n.seo || {};
+		const placeholders = seoRules().placeholders(
+			title,
+			typeof seo.siteName === 'string' ? seo.siteName : '',
+			decodeEntities( s.seoDefaultDescription || '%s' )
+		);
+		const titleInput = document.getElementById(
+			'radplapag_station_seo_title'
+		);
+		const description = document.getElementById(
+			'radplapag_station_seo_description'
+		);
+		if ( titleInput ) {
+			titleInput.placeholder = placeholders.title;
+		}
+		if ( description ) {
+			description.placeholder = placeholders.description;
+		}
+	}
+
+	function initSeoBox() {
+		if ( ! form || ! seoRules() ) {
+			return;
+		}
+		SEO_FIELDS.forEach( paintSeoCounter );
+		// Delegated: the post title field is outside the meta boxes.
+		form.addEventListener( 'input', function ( e ) {
+			const id = e.target.id;
+			if ( id === 'title' ) {
+				paintSeoPlaceholders( e.target.value );
+				return;
+			}
+			SEO_FIELDS.forEach( function ( field ) {
+				if ( id === 'radplapag_station_' + field ) {
+					paintSeoCounter( field );
+				}
+			} );
+		} );
+	}
+
 	initScheduleManagement();
+	initSeoBox();
 	// Logo and background image handling: same markup/classes as Programs; program-admin.js handles it (loaded on station screen).
 } )();

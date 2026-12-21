@@ -117,7 +117,7 @@ copy_dir "$PLUGIN_DIR/admin" "$RELEASE_ROOT/"
 
 # Dynamic WordPress blocks and their compiled editor assets.
 mkdir -p "$RELEASE_ROOT/blocks"
-for block in schedule programs-list now-playing; do
+for block in schedule programs-list now-playing player; do
 	BLOCK_SOURCE="$PLUGIN_DIR/blocks/$block"
 	BLOCK_TARGET="$RELEASE_ROOT/blocks/$block"
 
@@ -136,8 +136,33 @@ done
 mkdir -p "$RELEASE_ROOT/player"
 copy_dir "$DIST_SOURCE" "$RELEASE_ROOT/player/"
 
+# Reproducible zip: same dates (SOURCE_DATE_EPOCH, by default the date of the
+# last commit), same permissions and same order on every run.
+if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
+	SOURCE_DATE_EPOCH=$(git -C "$PLUGIN_DIR" log -1 --format=%ct 2>/dev/null || true)
+fi
+if ! [[ "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]]; then
+	echo -e "${RED}Error: set SOURCE_DATE_EPOCH (no git commit to take the date from).${NC}"
+	exit 1
+fi
+
+# touch -t stamp (CCYYMMDDhhmm.SS) of an epoch, with GNU date (-d @) or BSD date (-r).
+touch_stamp() {
+	if date -u -d "@$1" +%s >/dev/null 2>&1; then
+		date -u -d "@$1" +%Y%m%d%H%M.%S
+	else
+		date -u -r "$1" +%Y%m%d%H%M.%S
+	fi
+}
+
+STAMP=$(touch_stamp "$SOURCE_DATE_EPOCH")
+find "$RELEASE_ROOT" -type f -exec chmod 644 {} +
+find "$RELEASE_ROOT" -type d -exec chmod 755 {} +
+find "$RELEASE_ROOT" -exec env TZ=UTC touch -t "$STAMP" {} +
+
 # Create zip (root directory = plugin name)
-(cd "$STAGING_DIR" && zip -r -q "$OUTPUT_ZIP" "$PLUGIN_SLUG")
+rm -f "$OUTPUT_ZIP"
+(cd "$STAGING_DIR" && find "$PLUGIN_SLUG" | LC_ALL=C sort | TZ=UTC zip -X -q "$OUTPUT_ZIP" -@)
 
 echo -e "${GREEN}Zip created: $OUTPUT_ZIP${NC}"
 echo ""

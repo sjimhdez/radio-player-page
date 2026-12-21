@@ -88,7 +88,12 @@ function radplapag_render_schedule_block( $attributes, $content, $block ) { // p
 			}
 			$slot_content .= ' - <span>' . esc_html( $time_range ) . '</span>';
 			if ( $is_live ) {
-				$slot_content = '<span>' . esc_html__( 'On Air', 'radio-player-page' ) . '</span>: ' . $slot_content;
+				$slot_content = sprintf(
+					/* translators: Label and value of a block line. 1: a label, such as "On Air" or "Up Next". 2: its value, such as a radio show or a time slot. */
+					esc_html( _x( '%1$s: %2$s', 'block label and value', 'radio-player-page' ) ),
+					'<span>' . esc_html__( 'On Air', 'radio-player-page' ) . '</span>',
+					$slot_content
+				);
 			}
 			$html .= '<p class="wp-block-paragraph">';
 			if ( $is_live && '' !== $station_page_url ) {

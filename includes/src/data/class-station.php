@@ -33,16 +33,20 @@ final class Station {
 	 * A missing key reads as '', like get_post_meta( ..., true ). The schedule
 	 * is decoded only from a non-empty string that gives an array, and is
 	 * returned as decoded; theme and visualizer off the whitelist fall back
-	 * to the default; the stream URL is kept only if it is a string; hide_title
-	 * and show_song are the meta cast with (bool) (ADR 0054, 0068).
+	 * to the default; the stream URL is kept only if it is a string; hide_title,
+	 * show_song and show_site_link are the meta cast with (bool) (ADR 0054, 0068,
+	 * 0085); seo_title and seo_description are the stored string, or '' if it is
+	 * not one (ADR 0086).
 	 *
 	 * @since 3.5.0
 	 * @since 3.6.0 Adds show_song (ADR 0068).
+	 * @since 3.8.0 Adds seo_title and seo_description (ADR 0086).
+	 * @since 3.8.0 Adds show_site_link (ADR 0085).
 	 *
 	 * @param int                  $id    Station post ID.
 	 * @param string               $title Station post title.
 	 * @param array<string, mixed> $meta  Single meta values by meta key (radplapag_station_*).
-	 * @return array{id: int, stream_url: string, player_page: int, station_title: string, hide_title: bool, show_song: bool, background_id: int, logo_id: int, intro_audio_id: int, theme_color: string, visualizer: string, schedule: array<mixed>}
+	 * @return array{id: int, stream_url: string, player_page: int, station_title: string, hide_title: bool, show_song: bool, show_site_link: bool, seo_title: string, seo_description: string, background_id: int, logo_id: int, intro_audio_id: int, theme_color: string, visualizer: string, schedule: array<mixed>}
 	 */
 	public static function row( int $id, string $title, array $meta ): array {
 		$schedule_json = $meta['radplapag_station_schedule'] ?? '';
@@ -54,21 +58,26 @@ final class Station {
 			}
 		}
 
-		$stream_url = $meta['radplapag_station_stream_url'] ?? '';
+		$stream_url      = $meta['radplapag_station_stream_url'] ?? '';
+		$seo_title       = $meta['radplapag_station_seo_title'] ?? '';
+		$seo_description = $meta['radplapag_station_seo_description'] ?? '';
 
 		return array(
-			'id'             => $id,
-			'stream_url'     => is_string( $stream_url ) ? $stream_url : '',
-			'player_page'    => self::to_int( $meta, 'radplapag_station_player_page' ),
-			'station_title'  => $title,
-			'hide_title'     => (bool) ( $meta['radplapag_station_hide_title'] ?? false ),
-			'show_song'      => (bool) ( $meta['radplapag_station_show_song'] ?? false ),
-			'background_id'  => self::to_int( $meta, 'radplapag_station_background_id' ),
-			'logo_id'        => self::to_int( $meta, 'radplapag_station_logo_id' ),
-			'intro_audio_id' => self::to_int( $meta, 'radplapag_station_intro_audio_id' ),
-			'theme_color'    => self::allowed( $meta['radplapag_station_theme_color'] ?? '', self::THEMES ),
-			'visualizer'     => self::allowed( $meta['radplapag_station_visualizer'] ?? '', self::VISUALIZERS ),
-			'schedule'       => $schedule,
+			'id'              => $id,
+			'stream_url'      => is_string( $stream_url ) ? $stream_url : '',
+			'player_page'     => self::to_int( $meta, 'radplapag_station_player_page' ),
+			'station_title'   => $title,
+			'hide_title'      => (bool) ( $meta['radplapag_station_hide_title'] ?? false ),
+			'show_song'       => (bool) ( $meta['radplapag_station_show_song'] ?? false ),
+			'show_site_link'  => (bool) ( $meta['radplapag_station_show_site_link'] ?? false ),
+			'seo_title'       => is_string( $seo_title ) ? $seo_title : '',
+			'seo_description' => is_string( $seo_description ) ? $seo_description : '',
+			'background_id'   => self::to_int( $meta, 'radplapag_station_background_id' ),
+			'logo_id'         => self::to_int( $meta, 'radplapag_station_logo_id' ),
+			'intro_audio_id'  => self::to_int( $meta, 'radplapag_station_intro_audio_id' ),
+			'theme_color'     => self::allowed( $meta['radplapag_station_theme_color'] ?? '', self::THEMES ),
+			'visualizer'      => self::allowed( $meta['radplapag_station_visualizer'] ?? '', self::VISUALIZERS ),
+			'schedule'        => $schedule,
 		);
 	}
 

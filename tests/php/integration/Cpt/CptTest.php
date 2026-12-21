@@ -42,16 +42,19 @@ final class CptTest extends WP_UnitTestCase {
 	 */
 	const META = array(
 		'radplapag_station' => array(
-			'radplapag_station_stream_url'     => array( 'string', true, true, true ),
-			'radplapag_station_player_page'    => array( 'integer', true, true, true ),
-			'radplapag_station_background_id'  => array( 'integer', true, true, true ),
-			'radplapag_station_logo_id'        => array( 'integer', true, true, true ),
-			'radplapag_station_intro_audio_id' => array( 'integer', true, true, true ),
-			'radplapag_station_theme_color'    => array( 'string', true, true, true ),
-			'radplapag_station_visualizer'     => array( 'string', true, true, true ),
-			'radplapag_station_schedule'       => array( 'string', true, false, false ),
-			'radplapag_station_hide_title'     => array( 'boolean', true, true, true ),
-			'radplapag_station_show_song'      => array( 'boolean', true, true, true ),
+			'radplapag_station_stream_url'      => array( 'string', true, true, true ),
+			'radplapag_station_player_page'     => array( 'integer', true, true, true ),
+			'radplapag_station_background_id'   => array( 'integer', true, true, true ),
+			'radplapag_station_logo_id'         => array( 'integer', true, true, true ),
+			'radplapag_station_intro_audio_id'  => array( 'integer', true, true, true ),
+			'radplapag_station_theme_color'     => array( 'string', true, true, true ),
+			'radplapag_station_visualizer'      => array( 'string', true, true, true ),
+			'radplapag_station_schedule'        => array( 'string', true, false, false ),
+			'radplapag_station_hide_title'      => array( 'boolean', true, true, true ),
+			'radplapag_station_show_song'       => array( 'boolean', true, true, true ),
+			'radplapag_station_show_site_link'  => array( 'boolean', true, true, true ),
+			'radplapag_station_seo_title'       => array( 'string', true, true, true ),
+			'radplapag_station_seo_description' => array( 'string', true, true, true ),
 		),
 		'radplapag_program' => array(
 			'radplapag_program_description'          => array( 'string', true, true, true ),
@@ -308,6 +311,26 @@ final class CptTest extends WP_UnitTestCase {
 		$this->assertTrue( $this->sanitize( 'radplapag_station', $key, '1' ) );
 		$this->assertFalse( $this->sanitize( 'radplapag_station', $key, '' ) );
 		$this->assertFalse( $this->sanitize( 'radplapag_station', $key, 'false' ) );
+	}
+
+	/**
+	 * The show site link meta goes through rest_sanitize_boolean() (ADR 0085).
+	 */
+	public function test_station_show_site_link_sanitizer() {
+		$key = 'radplapag_station_show_site_link';
+
+		$this->assertTrue( $this->sanitize( 'radplapag_station', $key, '1' ) );
+		$this->assertFalse( $this->sanitize( 'radplapag_station', $key, '' ) );
+		$this->assertFalse( $this->sanitize( 'radplapag_station', $key, 'false' ) );
+	}
+
+	/**
+	 * The SEO title and description go through sanitize_text_field() (ADR 0086).
+	 */
+	public function test_station_seo_sanitizers() {
+		foreach ( array( 'radplapag_station_seo_title', 'radplapag_station_seo_description' ) as $key ) {
+			$this->assertSame( 'a b', $this->sanitize( 'radplapag_station', $key, "<script>x</script><b>a</b>\nb" ), $key );
+		}
 	}
 
 	/**

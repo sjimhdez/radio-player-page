@@ -2,10 +2,9 @@
 /**
  * Plugin Name: Radio Player Page
  * Description: Give each radio station its own player page with a weekly schedule. Plays Icecast, Shoutcast, HLS, and DASH streams.
- * Version: 3.7.0
+ * Version: 3.8.0
  * Author: Santiago Jiménez H.
  * Author URI: https://santiagojimenez.dev
- * Tags: radio player, radio station, radio, icecast, shoutcast
  * Requires at least: 6.6
  * Requires PHP: 7.4
  * License: GPLv2 or later
@@ -23,7 +22,7 @@ if ( ! defined( 'RADPLAPAG_PLUGIN_FILE' ) ) {
 
 // Same as the Version header; tests/js/release-version.test.js checks it (ADR 0053).
 if ( ! defined( 'RADPLAPAG_VERSION' ) ) {
-	define( 'RADPLAPAG_VERSION', '3.7.0' );
+	define( 'RADPLAPAG_VERSION', '3.8.0' );
 }
 
 /**
@@ -86,9 +85,11 @@ add_filter( 'map_meta_cap', 'radplapag_map_cpt_meta_cap', 10, 4 );
 add_action( 'init', 'radplapag_register_schedule_block' );
 add_action( 'init', 'radplapag_register_programs_list_block' );
 add_action( 'init', 'radplapag_register_now_playing_block' );
+add_action( 'init', 'radplapag_register_player_block' );
 add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_schedule_block_editor_assets' );
 add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_programs_list_block_editor_assets' );
 add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_now_playing_block_editor_assets' );
+add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_player_block_editor_assets' );
 
 /**
  * Registers the Radio Schedule WordPress block.
@@ -200,6 +201,41 @@ function radplapag_enqueue_now_playing_block_editor_assets() {
 }
 
 /**
+ * Registers the Radio Player WordPress block.
+ *
+ * Server rendering is wired via the "render" key in blocks/player/block.json, so no
+ * render_callback is passed here.
+ *
+ * @since 3.8.0
+ */
+function radplapag_register_player_block(): void {
+	register_block_type( plugin_dir_path( __FILE__ ) . 'blocks/player' );
+}
+
+/**
+ * Enqueues the Radio Player block editor script and localizes station list.
+ *
+ * @since 3.8.0
+ */
+function radplapag_enqueue_player_block_editor_assets(): void {
+	$handle = 'radplapag-player-editor-script';
+	if ( ! wp_script_is( $handle, 'registered' ) ) {
+		return;
+	}
+	$config         = radplapag_get_config();
+	$stations       = is_array( $config['stations'] ?? null ) ? $config['stations'] : array();
+	$station_labels = array();
+	foreach ( $stations as $index => $station ) {
+		$title            = (string) ( $station['station_title'] ?? '' );
+		$station_labels[] = array(
+			'label' => '' !== $title ? $title : ( __( 'Radio Station', 'radio-player-page' ) . ' ' . ( $index + 1 ) ),
+			'id'    => (int) ( $station['id'] ?? 0 ),
+		);
+	}
+	wp_localize_script( $handle, 'radplapagPlayerBlock', array( 'stations' => $station_labels ) );
+}
+
+/**
  * Retrieves the station configuration for the currently displayed page.
  *
  * Searches through all configured stations to find one that matches the current
@@ -211,9 +247,13 @@ function radplapag_enqueue_now_playing_block_editor_assets() {
  * @since 3.5.0 Returns false when the request is not a page (K24).
  * @since 3.5.0 Adds hide_title (ADR 0054).
  * @since 3.6.0 Adds show_song (ADR 0068).
+ * @since 3.8.0 Adds seo_title and seo_description (ADR 0086).
+ * @since 3.8.0 Adds show_site_link (ADR 0085).
  *
  * @return array<mixed>|false Station configuration array with keys: 'id', 'stream_url',
  *                            'player_page', 'station_title', 'hide_title', 'show_song',
+ *                            'show_site_link',
+ *                            'seo_title', 'seo_description',
  *                            'background_id', 'logo_id', 'intro_audio_id', 'theme_color',
  *                            'visualizer' and
  *                            'schedule' (the row of radplapag_get_stations()).
@@ -251,6 +291,7 @@ function radplapag_get_station_for_current_page() {
  * @since 3.5.0 RADPLAPAG_PROGRAMS lists the programs of the printed slots only (K78), and an empty RADPLAPAG_SCHEDULE is {} (K17, ADR 0045).
  * @since 3.6.0 RADPLAPAG_CONFIG.adminDiagnostics carries the edit URL of the station for users who can manage_options, and the page then sends the no-cache headers (ADR 0065).
  * @since 3.6.0 Prints the schema.org structured data of the station and its weekly programs, built by RadioPlayerPage\Player\Structured_Data, before the globals (ADR 0070).
+ * @since 3.8.0 The SEO title and description of the station, if any, replace the title and description in <title>, description and their Open Graph and Twitter copies, through RadioPlayerPage\Player\Head_Meta (ADR 0086).
  *
  * @return void Exits execution after outputting HTML.
  */
@@ -306,7 +347,8 @@ function radplapag_output_clean_page() {
 		get_bloginfo( 'name' ),
 		$now,
 		'sanitize_key',
-		'' === $edit_url ? null : $edit_url
+		'' === $edit_url ? null : $edit_url,
+		esc_url_raw( home_url( '/' ) )
 	);
 
 	// The error reason is for administrators only: keep that page out of shared caches (ADR 0065).
@@ -348,18 +390,28 @@ function radplapag_output_clean_page() {
 	if ( '0' === (string) get_option( 'blog_public' ) ) {
 		echo '<meta name="robots" content="noindex, nofollow">';
 	}
-	echo '<title>' . esc_html( $display_title ) . '</title>';
+	// The SEO title and description of the station, if any, replace the defaults (ADR 0086).
+	/* translators: %s: station or page title for meta description */
+	$default_description = sprintf( __( 'Listen to %s live', 'radio-player-page' ), $display_title );
+	$head_meta           = \RadioPlayerPage\Player\Head_Meta::resolve(
+		isset( $station['seo_title'] ) && is_string( $station['seo_title'] ) ? $station['seo_title'] : '',
+		isset( $station['seo_description'] ) && is_string( $station['seo_description'] ) ? $station['seo_description'] : '',
+		$display_title,
+		$default_description
+	);
+	$head_title          = $head_meta['title'];
+	$meta_description    = $head_meta['description'];
+
+	echo '<title>' . esc_html( $head_title ) . '</title>';
 	if ( $favicon_url ) {
 		echo '<link rel="icon" href="' . esc_url( $favicon_url ) . '" />';
 	}
 
 	// Meta description (SEO + social fallback).
-	/* translators: %s: station or page title for meta description */
-	$meta_description = sprintf( __( 'Listen to %s live', 'radio-player-page' ), $display_title );
 	echo '<meta name="description" content="' . esc_attr( $meta_description ) . '">';
 
 	// Open Graph.
-	echo '<meta property="og:title" content="' . esc_attr( $display_title ) . '">';
+	echo '<meta property="og:title" content="' . esc_attr( $head_title ) . '">';
 	echo '<meta property="og:description" content="' . esc_attr( $meta_description ) . '">';
 	echo '<meta property="og:url" content="' . esc_url( get_permalink( $page_id ) ) . '">';
 	echo '<meta property="og:type" content="website">';
@@ -377,7 +429,7 @@ function radplapag_output_clean_page() {
 	}
 
 	// Twitter Card (title and description shared with OG).
-	echo '<meta name="twitter:title" content="' . esc_attr( $display_title ) . '">';
+	echo '<meta name="twitter:title" content="' . esc_attr( $head_title ) . '">';
 	echo '<meta name="twitter:description" content="' . esc_attr( $meta_description ) . '">';
 
 	$schedule_raw    = isset( $station['schedule'] ) && is_array( $station['schedule'] ) ? $station['schedule'] : array();

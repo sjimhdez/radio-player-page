@@ -1,6 +1,6 @@
 {
 	"name": "radio-player-page-dev",
-	"version": "3.7.0",
+	"version": "3.8.0",
 	"private": true,
 	"description": "Development tooling for the WordPress side of Radio Player Page. The player (player/) and each block (blocks/*) are independent projects.",
 	"license": "GPL-2.0-or-later",
@@ -10,12 +10,13 @@
 	"scripts": {
 		"check": "npm run lint:php && npm run lint:phpstan && npm run test:php:unit && npm run lint:js && npm test && npm run test:hooks && npm run check:player && npm run check:blocks && npm run check:zip",
 		"check:player": "npm --prefix player run check",
-		"check:blocks": "npm --prefix blocks/schedule run check && npm --prefix blocks/programs-list run check && npm --prefix blocks/now-playing run check",
-		"check:zip": "bash tests/zip/compare-lists.test.sh && bash tests/zip/compare-with-v3.6.0.sh",
+		"check:blocks": "npm --prefix blocks/schedule run check && npm --prefix blocks/programs-list run check && npm --prefix blocks/now-playing run check && npm --prefix blocks/player run check",
+		"check:zip": "bash tests/zip/compare-lists.test.sh && bash tests/zip/reproducible.test.sh && bash tests/zip/compare-with-v3.7.0.sh",
 		"lint:php": "vendor/bin/phpcs -q",
 		"lint:phpstan": "vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
 		"format:php": "vendor/bin/phpcbf -q",
 		"lint:js": "eslint .",
+		"lint:readme": "node scripts/check-readme.mjs",
 		"test": "TZ=UTC vitest run",
 		"test:coverage": "TZ=UTC vitest run --coverage",
 		"test:php:unit": "vendor/bin/phpunit",
@@ -42,6 +43,7 @@
 		"happy-dom": "21.0.3",
 		"jquery": "3.7.1",
 		"prettier": "npm:wp-prettier@3.9.6",
+		"typescript": "6.0.3",
 		"vitest": "5.0.5"
 	},
 	"prettier": "@wordpress/prettier-config"

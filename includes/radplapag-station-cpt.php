@@ -275,6 +275,51 @@ function radplapag_register_station_meta() {
 			'show_in_rest'      => true,
 		)
 	);
+
+	register_post_meta(
+		$post_type,
+		'radplapag_station_show_site_link',
+		array(
+			'type'              => 'boolean',
+			'description'       => __( 'Whether the player shows a link to your website.', 'radio-player-page' ),
+			'single'            => true,
+			'sanitize_callback' => 'rest_sanitize_boolean',
+			'auth_callback'     => function () {
+				return current_user_can( 'manage_options' );
+			},
+			'show_in_rest'      => true,
+		)
+	);
+
+	register_post_meta(
+		$post_type,
+		'radplapag_station_seo_title',
+		array(
+			'type'              => 'string',
+			'description'       => __( 'Title of the player page for search results and social media previews.', 'radio-player-page' ),
+			'single'            => true,
+			'sanitize_callback' => 'sanitize_text_field',
+			'auth_callback'     => function () {
+				return current_user_can( 'manage_options' );
+			},
+			'show_in_rest'      => true,
+		)
+	);
+
+	register_post_meta(
+		$post_type,
+		'radplapag_station_seo_description',
+		array(
+			'type'              => 'string',
+			'description'       => __( 'Description of the player page for search results and social media previews.', 'radio-player-page' ),
+			'single'            => true,
+			'sanitize_callback' => 'sanitize_text_field',
+			'auth_callback'     => function () {
+				return current_user_can( 'manage_options' );
+			},
+			'show_in_rest'      => true,
+		)
+	);
 }
 add_action( 'init', 'radplapag_register_station_meta', 20 );
 
@@ -299,6 +344,7 @@ function radplapag_sanitize_station_schedule( $schedule_input ) {
  * Adds meta boxes for station edit screen.
  *
  * @since 3.3.0
+ * @since 3.8.0 Adds the SEO box, after the Weekly Schedule (ADR 0086).
  *
  * @return void
  */
@@ -317,6 +363,13 @@ function radplapag_add_station_meta_boxes() {
 		'radplapag_station',
 		'normal'
 	);
+	add_meta_box(
+		'radplapag_station_seo',
+		__( 'SEO', 'radio-player-page' ),
+		'radplapag_render_station_seo_meta_box',
+		'radplapag_station',
+		'normal'
+	);
 }
 
 /**
@@ -324,6 +377,7 @@ function radplapag_add_station_meta_boxes() {
  *
  * @since 3.3.0
  * @since 3.6.0 Adds the show song checkbox, below the hide title one (ADR 0068).
+ * @since 3.8.0 Adds the show site link checkbox, last in the Player Display group (ADR 0085).
  * @param WP_Post $post Current post.
  * @return void
  */
@@ -339,6 +393,7 @@ function radplapag_render_station_details_meta_box( $post ) {
 	$visualizer     = get_post_meta( $post->ID, 'radplapag_station_visualizer', true );
 	$hide_title     = (bool) get_post_meta( $post->ID, 'radplapag_station_hide_title', true );
 	$show_song      = (bool) get_post_meta( $post->ID, 'radplapag_station_show_song', true );
+	$show_site_link = (bool) get_post_meta( $post->ID, 'radplapag_station_show_site_link', true );
 
 	// Mixed content (C13). The notice is printed hidden too, so the JS can show it while typing.
 	$stream_url   = is_string( $stream_url ) ? esc_url( $stream_url ) : '';
@@ -507,6 +562,11 @@ function radplapag_render_station_details_meta_box( $post ) {
 				<label for="radplapag_station_show_song"><?php esc_html_e( 'Show current song', 'radio-player-page' ); ?></label>
 			</p>
 			<p id="radplapag_station_show_song_description" class="description"><?php esc_html_e( 'Shows the song that is playing below the station name, if your streaming server provides it (Icecast, some hosting providers, or HLS streams with ID3 tags). On some servers, each song lookup counts as one more listener.', 'radio-player-page' ); ?></p>
+			<p class="radplapag-field-wrap" data-field="show_site_link">
+				<input type="checkbox" name="radplapag_station_show_site_link" id="radplapag_station_show_site_link" value="1" aria-describedby="radplapag_station_show_site_link_description" <?php checked( $show_site_link ); ?>>
+				<label for="radplapag_station_show_site_link"><?php esc_html_e( 'Show link to your website', 'radio-player-page' ); ?></label>
+			</p>
+			<p id="radplapag_station_show_site_link_description" class="description"><?php esc_html_e( "Shows an arrow at the top of the player that opens your website's homepage in a new tab, so the live stream keeps playing.", 'radio-player-page' ); ?></p>
 		</div>
 	</div>
 	<?php
@@ -618,10 +678,48 @@ function radplapag_render_station_schedule_meta_box( $post ) {
 }
 
 /**
+ * Renders the station SEO meta box (title and description of the player page head).
+ *
+ * The placeholders are the defaults of the player page: the station title or, without
+ * one, the site name, decoded once as there. The counters are filled by station-admin.js.
+ * The nonce is the one of the Details box (ADR 0086).
+ *
+ * @since 3.8.0
+ * @param WP_Post $post Current post.
+ * @return void
+ */
+function radplapag_render_station_seo_meta_box( $post ) {
+	$seo_title       = get_post_meta( $post->ID, 'radplapag_station_seo_title', true );
+	$seo_description = get_post_meta( $post->ID, 'radplapag_station_seo_description', true );
+	$seo_title       = is_string( $seo_title ) ? $seo_title : '';
+	$seo_description = is_string( $seo_description ) ? $seo_description : '';
+
+	$display_title = html_entity_decode( ! empty( $post->post_title ) ? $post->post_title : get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	/* translators: %s: station or page title for meta description */
+	$default_description = sprintf( __( 'Listen to %s live', 'radio-player-page' ), $display_title );
+	?>
+	<p class="radplapag-field-wrap" data-field="seo_title">
+		<label for="radplapag_station_seo_title"><strong><?php esc_html_e( 'SEO Title', 'radio-player-page' ); ?></strong></label><br>
+		<input type="text" name="radplapag_station_seo_title" id="radplapag_station_seo_title" value="<?php echo esc_attr( $seo_title ); ?>" class="large-text radplapag-field-input" placeholder="<?php echo esc_attr( $display_title ); ?>" aria-describedby="radplapag_station_seo_title_description radplapag_station_seo_title_count">
+		<span id="radplapag_station_seo_title_description" class="description"><?php esc_html_e( 'Shown in search results, browser tabs, and social media previews. Leave empty to use the station name, or the site title if the station has no name.', 'radio-player-page' ); ?></span>
+		<span id="radplapag_station_seo_title_count" class="radplapag-seo-count"></span>
+	</p>
+	<p class="radplapag-field-wrap" data-field="seo_description">
+		<label for="radplapag_station_seo_description"><strong><?php esc_html_e( 'Meta Description', 'radio-player-page' ); ?></strong></label><br>
+		<textarea name="radplapag_station_seo_description" id="radplapag_station_seo_description" rows="3" class="large-text radplapag-field-textarea" placeholder="<?php echo esc_attr( $default_description ); ?>" aria-describedby="radplapag_station_seo_description_description radplapag_station_seo_description_count"><?php echo esc_textarea( $seo_description ); ?></textarea>
+		<span id="radplapag_station_seo_description_description" class="description"><?php esc_html_e( 'Shown below the title in search results and social media previews. Leave empty to use the default text shown in the field.', 'radio-player-page' ); ?></span>
+		<span id="radplapag_station_seo_description_count" class="radplapag-seo-count"></span>
+	</p>
+	<?php
+}
+
+/**
  * Saves station meta on post save.
  *
  * @since 3.3.0
  * @since 3.5.0 Keeps the guards and the form reads; delegates the save to RadioPlayerPage\WP\Station_Meta_Saver::save().
+ * @since 3.8.0 Reads the SEO title and description (ADR 0086).
+ * @since 3.8.0 Reads the show site link checkbox (ADR 0085).
  * @param int $post_id Post ID.
  * @return void
  */
@@ -650,8 +748,15 @@ function radplapag_save_station_meta( $post_id ) {
 		'visualizer'     => isset( $_POST['radplapag_station_visualizer'] ) ? sanitize_key( wp_unslash( $_POST['radplapag_station_visualizer'] ) ) : '',
 		'hide_title'     => isset( $_POST['radplapag_station_hide_title'] ),
 		'show_song'      => isset( $_POST['radplapag_station_show_song'] ),
+		'show_site_link' => isset( $_POST['radplapag_station_show_site_link'] ),
 		'schedule'       => array(),
 	);
+	// A SEO field missing from the form (its box removed) keeps the stored value (ADR 0086).
+	foreach ( array( 'seo_title', 'seo_description' ) as $key ) {
+		if ( isset( $_POST[ 'radplapag_station_' . $key ] ) ) {
+			$input[ $key ] = sanitize_text_field( wp_unslash( $_POST[ 'radplapag_station_' . $key ] ) );
+		}
+	}
 	if ( isset( $_POST['radplapag_station_schedule'] ) ) {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by RadioPlayerPage\WP\Schedule_Sanitizer::sanitize() in Station_Meta_Saver::save().
 		$input['schedule'] = wp_unslash( $_POST['radplapag_station_schedule'] );

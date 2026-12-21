@@ -53,6 +53,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		'schedule'      => 'radplapagScheduleBlock',
 		'programs-list' => 'radplapagProgramsListBlock',
 		'now-playing'   => 'radplapagNowPlayingBlock',
+		'player'        => 'radplapagPlayerBlock',
 	);
 
 	/**
@@ -328,21 +329,23 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	 * With `stationId`, each block renders that station whatever `stationIndex` says
 	 * (K46); a block saved before 3.5.0, without it, still renders by `stationIndex`.
 	 *
-	 * @dataProvider registered_blocks
+	 * @dataProvider station_blocks
 	 *
 	 * @param string $name Block name without the namespace.
 	 */
 	public function test_station_id_picks_the_station( $name ) {
-		$by_index = $this->render_at( $name, array( 'stationIndex' => 1 ) );
+		$by_index = self::without_unique_ids( $this->render_at( $name, array( 'stationIndex' => 1 ) ) );
 
-		$this->assertNotSame( $by_index, $this->render_at( $name, array( 'stationIndex' => 0 ) ) );
+		$this->assertNotSame( $by_index, self::without_unique_ids( $this->render_at( $name, array( 'stationIndex' => 0 ) ) ) );
 		$this->assertSame(
 			$by_index,
-			$this->render_at(
-				$name,
-				array(
-					'stationId'    => $this->stations['Second'],
-					'stationIndex' => 0,
+			self::without_unique_ids(
+				$this->render_at(
+					$name,
+					array(
+						'stationId'    => $this->stations['Second'],
+						'stationIndex' => 0,
+					)
 				)
 			)
 		);
@@ -352,7 +355,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	 * A `stationId` that is not a published station renders the empty block, as an
 	 * invalid index does, never the station at `stationIndex` (K46).
 	 *
-	 * @dataProvider registered_blocks
+	 * @dataProvider station_blocks
 	 *
 	 * @param string $name Block name without the namespace.
 	 */
@@ -381,7 +384,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	 * `wp-block-radplapag-<name>`, so the renders do not pass it again: it appears once on
 	 * WP 6.6 and on newer WP (regression, K6 in docs/known-issues.md).
 	 *
-	 * @dataProvider registered_blocks
+	 * @dataProvider station_blocks
 	 *
 	 * @param string $name Block name without the namespace.
 	 */
@@ -389,7 +392,8 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		$html  = ltrim( $this->render_at( $name, array( 'stationIndex' => 0 ) ) );
 		$class = 'wp-block-radplapag-' . $name;
 
-		$this->assertSame( 1, preg_match( '/^<div class="([^"]*)"/', $html, $m ) );
+		// The player block puts its accent style first (get_block_wrapper_attributes()).
+		$this->assertSame( 1, preg_match( '/^<div (?:style="[^"]*" )?class="([^"]*)"/', $html, $m ) );
 		$this->assertSame( 1, count( array_keys( explode( ' ', $m[1] ), $class, true ) ) );
 	}
 
@@ -530,25 +534,58 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Currently, «On Air» and «Up Next» are translated alone and the «: » after them is
-	 * not part of any translatable string, so a translation cannot change it. R-org-8 of
-	 * the spec 0014 review.
+	 * Translates the «label: value» separator of the blocks to «label — value» (K95).
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $text        Original text.
+	 * @param string $context     Context.
+	 * @param string $domain      Text domain.
+	 * @return string
 	 */
-	public function test_currently_now_playing_colon_is_outside_the_translatable_strings() {
-		$translate = static function ( $translation, $text, $domain ) {
-			$labels = array(
-				'On Air'  => 'EN ANTENA',
-				'Up Next' => 'A CONTINUACIÓN',
-			);
-			return 'radio-player-page' === $domain && isset( $labels[ $text ] ) ? $labels[ $text ] : $translation;
-		};
-		add_filter( 'gettext', $translate, 10, 3 );
+	public static function dash_separator( $translation, $text, $context, $domain ) {
+		return 'radio-player-page' === $domain && '%1$s: %2$s' === $text && 'block label and value' === $context ? '%1$s — %2$s' : $translation;
+	}
 
-		$html = $this->render_at( 'now-playing', array( 'stationIndex' => 0 ) );
+	/**
+	 * Data for the separator test: block, attributes and the label and value it joins.
+	 *
+	 * @return array<string, array{string, array, string[]}>
+	 */
+	public function separator_cases() {
+		return array(
+			'now-playing'   => array( 'now-playing', array( 'stationIndex' => 0 ), array( 'On Air — <strong>', 'Up Next — <strong>' ) ),
+			'schedule'      => array( 'schedule', array( 'stationIndex' => 0 ), array( '<span>On Air</span> — <span>Morning</span>' ) ),
+			'programs-list' => array(
+				'programs-list',
+				array(
+					'stationIndex' => 0,
+					'showSchedule' => true,
+				),
+				array( '<span>On Air</span> — Wednesday' ),
+			),
+		);
+	}
 
-		remove_filter( 'gettext', $translate, 10 );
-		$this->assertStringContainsString( 'EN ANTENA: <strong>', $html );
-		$this->assertStringContainsString( 'A CONTINUACIÓN: <strong>', $html );
+	/**
+	 * The «: » between a label («On Air», «Up Next») and its value is part of a
+	 * translatable string with context, so a translation can change it (K95).
+	 *
+	 * @dataProvider separator_cases
+	 *
+	 * @param string   $name     Block name without the namespace.
+	 * @param array    $attrs    Block attributes.
+	 * @param string[] $expected Fragments with the translated separator.
+	 */
+	public function test_label_separator_is_translatable( $name, array $attrs, array $expected ) {
+		add_filter( 'gettext_with_context', array( self::class, 'dash_separator' ), 10, 4 );
+
+		$html = $this->render_at( $name, $attrs );
+
+		remove_filter( 'gettext_with_context', array( self::class, 'dash_separator' ), 10 );
+		foreach ( $expected as $fragment ) {
+			$this->assertStringContainsString( $fragment, $html );
+		}
+		$this->assertStringNotContainsString( 'On Air</span>: ', $html );
 	}
 
 	/**
@@ -582,6 +619,259 @@ final class BlockRenderTest extends WP_UnitTestCase {
 			'<div class="is-empty wp-block-radplapag-now-playing"><div class="wp-block-group" style="border: 1px dashed currentColor; opacity: 0.6; padding: 1em;"><p><em>On Air: nothing to show — this radio station has no radio show on air right now. On the site, this block stays empty until one starts.</em></p></div></div>',
 			$response->get_data()['rendered']
 		);
+	}
+
+	/**
+	 * The four blocks, each rendering a station.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function station_blocks() {
+		$out = array();
+		foreach ( array_keys( self::BLOCKS ) as $name ) {
+			$out[ $name ] = array( $name );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The player block cases (ADR 0096): «Main» (player page link, Morning on air)
+	 * with its logo, without it, without the name and with its own accent; «Second»
+	 * (no link, Early on air) and «Silent» (nothing on air), without images.
+	 *
+	 * @return array<string, array{string, array, bool}>
+	 */
+	public function player_attributes() {
+		return array(
+			'player-main-image.html'   => array( 'player-main-image.html', array( 'stationIndex' => 0 ), true ),
+			'player-main-noimage.html' => array(
+				'player-main-noimage.html',
+				array(
+					'stationIndex' => 0,
+					'showImage'    => false,
+				),
+				true,
+			),
+			'player-main-notitle.html' => array(
+				'player-main-notitle.html',
+				array(
+					'stationIndex' => 0,
+					'showTitle'    => false,
+				),
+				true,
+			),
+			'player-main-accent.html'  => array(
+				'player-main-accent.html',
+				array(
+					'stationIndex' => 0,
+					'accentColor'  => '#123456',
+				),
+				false,
+			),
+			'player-second.html'       => array( 'player-second.html', array( 'stationIndex' => 1 ), false ),
+			'player-silent.html'       => array( 'player-silent.html', array( 'stationIndex' => 2 ), false ),
+		);
+	}
+
+	/**
+	 * The player block markup for each case.
+	 *
+	 * @dataProvider player_attributes
+	 *
+	 * @param string $file  Snapshot file name.
+	 * @param array  $attrs Block attributes.
+	 * @param bool   $logo  Whether «Main» gets a station logo first.
+	 */
+	public function test_player_render( $file, array $attrs, $logo ) {
+		if ( $logo ) {
+			update_post_meta( $this->stations['Main'], 'radplapag_station_logo_id', $this->factory_rpp->image( 'Main logo' ) );
+		}
+		update_post_meta( $this->stations['Main'], 'radplapag_station_theme_color', 'blue' );
+		update_post_meta( $this->stations['Main'], 'radplapag_station_stream_url', 'https://radio.example/live.mp3' );
+
+		// Clock sets the minute with gmt_offset, so the offset depends on the real time;
+		// WP 6.6 keeps the last `;` of the wrapper style and newer WP drops it.
+		$html = preg_replace( '/"timezoneOffset":-?[0-9.]+/', '"timezoneOffset":{{OFFSET}}', self::without_unique_ids( $this->render_at( 'player', $attrs ) ) );
+		$html = preg_replace( '/(--radplapag-player-accent:#[0-9A-Fa-f]{6});"/', '$1"', $html );
+		Snapshot::assert_matches( $this, 'blocks/' . $file, $html, $this->factory_rpp->names() );
+	}
+
+	/**
+	 * The markup without the number of the ids of wp_unique_id(), which counts the
+	 * ids of the whole request.
+	 *
+	 * @param string $html Block markup.
+	 * @return string
+	 */
+	private static function without_unique_ids( $html ) {
+		return (string) preg_replace( '/wp-block-radplapag-player__name-[0-9]+/', 'wp-block-radplapag-player__name-{{ID}}', $html );
+	}
+
+	/**
+	 * Two player blocks on a page describe their button with their own station name.
+	 */
+	public function test_player_buttons_are_described_by_their_own_name() {
+		$html = $this->render_at( 'player', array( 'stationIndex' => 0 ) ) . $this->render_at( 'player', array( 'stationIndex' => 1 ) );
+
+		preg_match_all( '/<p id="([^"]+)" class="wp-block-radplapag-player__name/', $html, $names );
+		preg_match_all( '/aria-describedby="([^"]+)"/', $html, $described );
+		$this->assertCount( 2, array_unique( $names[1] ) );
+		$this->assertSame( $names[1], $described[1] );
+	}
+
+	/**
+	 * The vertical block style reaches the card as the class of core (ADR 0099),
+	 * and the registered styles are the vertical one (the default) and the
+	 * horizontal one (ADR 0102).
+	 */
+	public function test_player_vertical_style() {
+		$html = $this->render_at(
+			'player',
+			array(
+				'stationIndex' => 0,
+				'className'    => 'is-style-vertical',
+			)
+		);
+
+		$this->assertMatchesRegularExpression( '/<div style="[^"]*" class="is-style-vertical wp-block-radplapag-player"/', $html );
+		$this->assertSame(
+			array( 'vertical', 'horizontal' ),
+			array_column( WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/player' )->styles, 'name' )
+		);
+	}
+
+	/**
+	 * The horizontal block style reaches the card as the class of core (ADR 0102).
+	 */
+	public function test_player_horizontal_style() {
+		$html = $this->render_at(
+			'player',
+			array(
+				'stationIndex' => 0,
+				'className'    => 'is-style-horizontal',
+			)
+		);
+
+		$this->assertMatchesRegularExpression( '/<div style="[^"]*" class="is-style-horizontal wp-block-radplapag-player"/', $html );
+	}
+
+	/**
+	 * An invalid accent color falls back to the accent of the color scheme.
+	 */
+	public function test_player_ignores_an_invalid_accent() {
+		$html = $this->render_at(
+			'player',
+			array(
+				'stationIndex' => 0,
+				'accentColor'  => 'red; background: url(x)',
+			)
+		);
+
+		$this->assertMatchesRegularExpression( '/style="--radplapag-player-accent:#FFFFFF;?"/', $html );
+		$this->assertStringNotContainsString( 'url(x)', $html );
+	}
+
+	/**
+	 * The radio show on air follows the «On Air» chip, with the rerun mark after the
+	 * name; the context carries it for the view script (ADR 0099).
+	 */
+	public function test_player_marks_a_rerun_on_air() {
+		$this->schedules['Second']['wednesday'][0]['is_rerun'] = true;
+
+		$html = $this->render_at( 'player', array( 'stationIndex' => 1 ) );
+
+		$this->assertStringContainsString(
+			'<span data-wp-bind--hidden="!context.onAirName"><span class="wp-block-radplapag-player__chip">On Air</span> <strong data-wp-text="context.onAirName">Early</strong><span data-wp-bind--hidden="!context.onAirRerun"> (Rerun)</span></span>',
+			$html
+		);
+		$this->assertStringContainsString( '"onAirName":"Early","onAirRerun":true', $html );
+	}
+
+	/**
+	 * Names with quotes and markup are escaped in the card and in its context, which
+	 * decodes back to the text, with the stored entities decoded once (K21).
+	 */
+	public function test_player_escapes_names() {
+		wp_update_post(
+			array(
+				'ID'         => $this->stations['Second'],
+				'post_title' => 'O\'Brien\'s <b>FM</b> & "Co"',
+			)
+		);
+
+		$html = $this->render_at( 'player', array( 'stationIndex' => 1 ) );
+
+		$this->assertStringNotContainsString( '<b>', $html );
+		$this->assertSame( 1, preg_match( "/data-wp-context='([^']*)'/", $html, $m ) );
+		$context = json_decode( html_entity_decode( $m[1], ENT_QUOTES ), true );
+		$this->assertSame( 'O\'Brien\'s <b>FM</b> & "Co"', $context['name'] );
+	}
+
+	/**
+	 * Without a station the player block prints nothing on the front (as K48).
+	 */
+	public function test_player_empty_on_front() {
+		$this->assertSame( '', $this->render_at( 'player', array( 'stationIndex' => 99 ) ) );
+	}
+
+	/**
+	 * In the block renderer route of the editor preview, the player block without a
+	 * station shows its notice.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_player_empty_in_block_renderer() {
+		define( 'REST_REQUEST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress core constant.
+		$GLOBALS['wp']->query_vars['rest_route'] = '/wp/v2/block-renderer/radplapag/player';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$request = new WP_REST_Request( 'GET', '/wp/v2/block-renderer/radplapag/player' );
+		$request->set_param( 'context', 'edit' );
+		$request->set_param( 'attributes', array( 'stationIndex' => 99 ) );
+
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			'<div class="is-empty wp-block-radplapag-player"><p><em>Radio Player: choose a published radio station. On the site, this block stays empty until then.</em></p></div>',
+			$response->get_data()['rendered']
+		);
+	}
+
+	/**
+	 * The content of a page read through REST never carries the editor notice of a
+	 * player block without a station, for a visitor or an editor (as K48).
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_player_rest_content_has_no_editor_notice() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:radplapag/player {"stationIndex":99} /-->',
+			)
+		);
+		$editor  = self::factory()->user->create( array( 'role' => 'editor' ) );
+
+		define( 'REST_REQUEST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress core constant.
+		$GLOBALS['wp']->query_vars['rest_route'] = '/wp/v2/pages/' . $page_id;
+
+		foreach ( array(
+			0       => 'view',
+			$editor => 'edit',
+		) as $user_id => $context ) {
+			wp_set_current_user( $user_id );
+			$request = new WP_REST_Request( 'GET', '/wp/v2/pages/' . $page_id );
+			$request->set_param( 'context', $context );
+
+			$response = rest_do_request( $request );
+
+			$this->assertSame( 200, $response->get_status(), $context );
+			$this->assertSame( '', trim( $response->get_data()['content']['rendered'] ), $context );
+		}
 	}
 
 	/**
@@ -726,6 +1016,65 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		$this->assertSame( 'radplapag_render_schedule_block', $registry->get_registered( 'radplapag/schedule' )->render_callback );
 		$this->assertSame( 'radplapag_render_programs_list_block', $registry->get_registered( 'radplapag/programs-list' )->render_callback );
 		$this->assertInstanceOf( \Closure::class, $registry->get_registered( 'radplapag/now-playing' )->render_callback );
+		$this->assertInstanceOf( \Closure::class, $registry->get_registered( 'radplapag/player' )->render_callback );
+	}
+
+	/**
+	 * The player block is registered with apiVersion 3, its attributes and defaults,
+	 * the shared supports plus the Interactivity API, a server render, its editor
+	 * script and its style (ADR 0096).
+	 */
+	public function test_player_block_registration() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/player' );
+
+		$this->assertNotNull( $type );
+		$this->assertSame( 3, $type->api_version );
+		$this->assertSame( 'widgets', $type->category );
+		$attributes = array(
+			'stationId'    => array(
+				'type'    => 'number',
+				'default' => 0,
+			),
+			'stationIndex' => array(
+				'type'    => 'number',
+				'default' => 0,
+			),
+			'showImage'    => array(
+				'type'    => 'boolean',
+				'default' => true,
+			),
+			'showTitle'    => array(
+				'type'    => 'boolean',
+				'default' => true,
+			),
+			'accentColor'  => array(
+				'type'    => 'string',
+				'default' => '',
+			),
+		);
+		$this->assertSame( $attributes, array_intersect_key( $type->attributes, $attributes ) );
+		$this->assertSame(
+			array(
+				'typography'    => array(
+					'fontSize'   => true,
+					'lineHeight' => true,
+				),
+				'spacing'       => array(
+					'margin'  => true,
+					'padding' => true,
+				),
+				'color'         => array(
+					'text'       => true,
+					'background' => true,
+				),
+				'html'          => false,
+				'interactivity' => true,
+			),
+			$type->supports
+		);
+		$this->assertTrue( $type->is_dynamic() );
+		$this->assertSame( array( 'radplapag-player-editor-script' ), $type->editor_script_handles );
+		$this->assertSame( array( 'radplapag-player-style' ), $type->style_handles );
 	}
 
 	/**

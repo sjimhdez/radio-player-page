@@ -88,7 +88,7 @@ final class Migration_Notice {
 
 		return sprintf(
 			/* translators: 1: Radio station name, 2: Day name, 3: Start time, 4: End time, 5: Radio show name */
-			__( '%1$s: %2$s %3$s–%4$s, "%5$s"', 'radio-player-page' ),
+			__( '%1$s: %2$s %3$s–%4$s, “%5$s”', 'radio-player-page' ),
 			$field( 'station' ),
 			Schedule_Messages::day_label( $field( 'day' ) ),
 			$field( 'start' ),

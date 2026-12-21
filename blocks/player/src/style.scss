@@ -1,0 +1,382 @@
+// Card of the Radio Player block, on the front end and in the editor preview.
+// Selectors carry the block class and no !important, so the color, typography
+// and spacing controls of the block and the theme can override them (ADR 0096).
+// Sizes go in px, not rem: some themes set html { font-size: 62.5% } on the front
+// (Twenty Twenty) and not in the editor, so a rem changes from one to the other.
+
+// Default background of the card; tests/js/player-block-contrast.test.js reads it
+// to check the eight accents against it (WCAG 1.4.11).
+$radplapag-player-background: #121212;
+$radplapag-player-text: #fff;
+// The red of the «On Air» chip of the player (error.main of the MUI dark mode),
+// also checked by that test (ADR 0099).
+$radplapag-player-on-air: #f44336;
+
+// Hidden to the eye, still read by screen readers.
+// The icon of the link to the player page.
+$radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E");
+
+@mixin radplapag-player-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.wp-block-radplapag-player {
+	box-sizing: border-box;
+	display: flex;
+	flex-wrap: wrap;
+	// When the text grows, the image and the buttons stay at the top.
+	align-items: flex-start;
+	gap: 8px 16px;
+	padding: 16px;
+	border-radius: 8px;
+	background-color: $radplapag-player-background;
+	color: $radplapag-player-text;
+
+	.wp-block-radplapag-player__image {
+		flex: none;
+		width: 64px;
+		height: 64px;
+		margin: 0;
+
+		// Fixed sizes, also inline in render.php: a percentage height loses to
+		// themes that set img { height: auto } or an inline size. A block style
+		// changes them with the variables, which the inline style reads too.
+		img {
+			display: block;
+			width: var(--radplapag-player-image-width, 64px);
+			max-width: none;
+			height: var(--radplapag-player-image-height, 64px);
+			border-radius: 4px;
+			object-fit: cover;
+		}
+	}
+
+	.wp-block-radplapag-player__info {
+		flex: 1 1 128px;
+		min-width: 0;
+	}
+
+	.wp-block-radplapag-player__name,
+	.wp-block-radplapag-player__on-air,
+	.wp-block-radplapag-player__status {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.wp-block-radplapag-player__name {
+		font-weight: 600;
+	}
+
+	.wp-block-radplapag-player__on-air {
+		font-size: 0.75em;
+
+		// The line of the radio show, apart from the name of the station; hidden,
+		// it takes no room (the [hidden] rule below wins).
+		> span {
+			display: block;
+			margin-top: 6px;
+		}
+
+		// A name that does not fit beside the chip goes whole below it.
+		strong {
+			display: inline-block;
+			max-width: 100%;
+		}
+	}
+
+	// The «On Air» chip, as on the schedule of the player: outlined in red, with a
+	// dot, bold and in capitals.
+	.wp-block-radplapag-player__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375em;
+		padding: 0 0.5em;
+		border: 1px solid $radplapag-player-on-air;
+		border-radius: 1em;
+		color: $radplapag-player-on-air;
+		font-size: 0.8125em;
+		font-weight: 700;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		vertical-align: 0.0625em;
+		// With the space after it, about 8px to the name of the radio show; a name
+		// that goes below it keeps some room.
+		margin-inline-end: 4px;
+		margin-bottom: 4px;
+
+		&::before {
+			content: "";
+			flex: none;
+			width: 0.5em;
+			height: 0.5em;
+			border-radius: 50%;
+			background-color: currentcolor;
+		}
+	}
+
+	// The parts of the line that the view script hides: a theme that gives span a
+	// display would win over the hidden attribute of the browser.
+	.wp-block-radplapag-player__on-air [hidden] {
+		display: none;
+	}
+
+	// Hidden to the eye, still read by screen readers (as hideTitle, ADR 0054).
+	.wp-block-radplapag-player__visually-hidden {
+		@include radplapag-player-visually-hidden;
+	}
+
+	// The accent circle with a dark triangle: every accent of a color scheme has
+	// at least 5:1 against black, as on the player. Classic themes style every
+	// button with long selectors (Twenty Twenty-One: button:not(:hover):not(:active)
+	// :not(.has-background)); :not(#radplapag-player), an ID nobody uses, outranks
+	// them without !important.
+	.wp-block-radplapag-player__button:not(#radplapag-player) {
+		position: relative;
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background-color: var(
+			--radplapag-player-accent,
+			$radplapag-player-text
+		);
+		color: inherit;
+		cursor: pointer;
+
+		// The outline takes the text color of the card, which the block controls
+		// may change; the icon keeps its own black.
+		&:focus-visible {
+			outline: 2px solid currentcolor;
+			outline-offset: 2px;
+		}
+	}
+
+	.wp-block-radplapag-player__icon {
+		display: block;
+		width: 16px;
+		height: 18px;
+		margin-left: 3.2px;
+		background-color: #000;
+		clip-path: polygon(0 0, 100% 50%, 0 100%);
+	}
+
+	// Playing: the pause icon, two bars, and a ring that pulses around the button.
+	.wp-block-radplapag-player__button.is-playing {
+		.wp-block-radplapag-player__icon {
+			margin-left: 0;
+			clip-path: polygon(
+				0 0,
+				35% 0,
+				35% 100%,
+				0 100%,
+				0 0,
+				65% 0,
+				100% 0,
+				100% 100%,
+				65% 100%,
+				65% 0
+			);
+		}
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: -4px;
+			border: 2px solid
+				var(--radplapag-player-accent, $radplapag-player-text);
+			border-radius: 50%;
+			animation: radplapag-player-pulse 2s ease-out infinite;
+
+			// The rule of the card below loses to this selector.
+			@media (prefers-reduced-motion: reduce) {
+				animation: none;
+			}
+		}
+	}
+
+	// Connecting: a spinner in place of the icon. Without motion it stays still, and
+	// the status region says it is connecting.
+	.wp-block-radplapag-player__button.is-connecting {
+		.wp-block-radplapag-player__icon {
+			visibility: hidden;
+		}
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 14px;
+			border: 3px solid #000;
+			border-right-color: transparent;
+			border-radius: 50%;
+			animation: radplapag-player-spin 1s linear infinite;
+
+			// The rule of the card below loses to this selector.
+			@media (prefers-reduced-motion: reduce) {
+				animation: none;
+			}
+		}
+	}
+
+	// The status region stays in the accessibility tree; only an error shows
+	// (ADR 0099): the button already shows that it is connecting.
+	.wp-block-radplapag-player__status {
+		flex-basis: 100%;
+		font-size: 0.75em;
+
+		&:not(.is-error) {
+			@include radplapag-player-visually-hidden;
+		}
+	}
+
+	// The link to the player page: an icon in the text color of the card, with a
+	// target of 32 x 32 px (WCAG 2.5.8 asks for 24).
+	.wp-block-radplapag-player__link {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 4px;
+		color: inherit;
+
+		&:focus-visible {
+			outline: 2px solid currentcolor;
+			outline-offset: 2px;
+		}
+	}
+
+	// Open in a new tab: a box with an arrow out of its corner, drawn for this
+	// plugin (no third-party icon set). Only painted where the mask works: an
+	// older browser without it would show a solid square, so it shows nothing and
+	// the link keeps its name.
+	.wp-block-radplapag-player__link-icon {
+		display: block;
+		width: 18px;
+		height: 18px;
+
+		@supports (mask: url("")) {
+			background-color: currentcolor;
+			mask: $radplapag-player-link-icon center / contain no-repeat;
+		}
+	}
+
+	// Vertical style, the default one (ADR 0099 and 0102): image, name and radio
+	// show centered; below, a bigger button in the middle column with the link
+	// icon to its right. Any card but a horizontal one, with the specificity of a
+	// class; not the card inside the editor preview, which has no style class
+	// (the wrapper has it).
+	&:not(.is-style-horizontal):not(
+			:where(.wp-block-radplapag-player__preview > *)
+		) {
+		--radplapag-player-image-width: 100%;
+		--radplapag-player-image-height: auto;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		justify-items: center;
+		gap: 12px 8px;
+		text-align: center;
+
+		.wp-block-radplapag-player__image,
+		.wp-block-radplapag-player__info,
+		.wp-block-radplapag-player__status {
+			grid-column: 1 / -1;
+		}
+
+		.wp-block-radplapag-player__info {
+			width: 100%;
+		}
+
+		.wp-block-radplapag-player__on-air > span {
+			margin-top: 10px;
+		}
+
+		// The image takes the whole width of the card content, square.
+		.wp-block-radplapag-player__image {
+			width: 100%;
+			height: auto;
+
+			img {
+				aspect-ratio: 1;
+			}
+		}
+
+		.wp-block-radplapag-player__button:not(#radplapag-player) {
+			grid-column: 2;
+			width: 64px;
+			height: 64px;
+			margin-block: 8px;
+		}
+
+		.wp-block-radplapag-player__icon {
+			width: 22px;
+			height: 24px;
+		}
+
+		.wp-block-radplapag-player__link {
+			grid-column: 3;
+			justify-self: start;
+			align-self: center;
+		}
+
+		// Classic themes cap the children of the content with long selectors
+		// (Twenty Twenty: .entry-content > *:not(.alignwide)…); the ID nobody
+		// uses outranks them.
+		&:not(#radplapag-player) {
+			max-width: 320px;
+		}
+	}
+
+	// Editor preview: ServerSideRender wraps the card in a div of its own (with
+	// this class, edit.js), between the block wrapper and the card: the wrapper
+	// lays out the parts of the card only if neither box makes one.
+	.wp-block-radplapag-player__preview {
+		display: contents;
+	}
+
+	// Editor preview: ServerSideRender prints the card inside the block wrapper,
+	// which already is the card, with the colors and spacing of the block controls.
+	.wp-block-radplapag-player {
+		display: contents;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation: none;
+			transition: none;
+		}
+	}
+}
+
+@keyframes radplapag-player-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes radplapag-player-pulse {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}

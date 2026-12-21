@@ -219,7 +219,7 @@ test.describe( 'clean page (HTTP)', () => {
 		'HTTP only: the response does not depend on the browser'
 	);
 
-	for ( const key of [ 'mp3', 'minimal' ] as const ) {
+	for ( const key of [ 'mp3', 'minimal', 'seo' ] as const ) {
 		test( `matches the snapshot of ${ key }`, async ( {
 			request,
 			baseURL,
@@ -329,6 +329,27 @@ test.describe( 'clean page (HTTP)', () => {
 		);
 		expect( readGlobals( html ).RADPLAPAG_CONFIG.siteTitle ).toBe(
 			`E2E Minimal <>&'"`
+		);
+	} );
+
+	test( 'prints the SEO title and description in the six tags, escaped (ADR 0086)', async ( {
+		request,
+	} ) => {
+		const url = readSeed().urls.seo;
+		const html = await getHtml( request, url );
+		const title = 'Rock &amp; Roll &quot;Live&quot; | E2E SEO';
+		const description = 'News &amp; &quot;music&quot;, all day.';
+
+		expect( html ).toContain( `<title>${ title }</title>` );
+		expect( meta( html, 'og:title' ) ).toBe( title );
+		expect( meta( html, 'twitter:title' ) ).toBe( title );
+		expect( meta( html, 'description' ) ).toBe( description );
+		expect( meta( html, 'og:description' ) ).toBe( description );
+		expect( meta( html, 'twitter:description' ) ).toBe( description );
+		// The structured data and the player keep the station name.
+		expect( jsonLdGraph( html )[ 0 ].name ).toBe( 'E2E SEO' );
+		expect( readGlobals( html ).RADPLAPAG_CONFIG.siteTitle ).toBe(
+			'E2E SEO'
 		);
 	} );
 

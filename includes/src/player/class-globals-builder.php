@@ -64,11 +64,13 @@ final class Globals_Builder {
 	 * $now, or null when it is a manual offset (`±HH:MM`), so the player can follow
 	 * daylight saving time with the page open and keep the offset as a fallback (C9, ADR 0046).
 	 * adminDiagnostics is `{ editUrl }` with an edit URL, given only to users who can
-	 * manage_options, and null otherwise (ADR 0065).
+	 * manage_options, and null otherwise (ADR 0065). siteLink is `{ url }` with a truthy
+	 * show_site_link and a home URL, and null otherwise (ADR 0085).
 	 *
 	 * @since 3.5.0
 	 * @since 3.6.0 Adds adminDiagnostics and $edit_url (ADR 0065).
 	 * @since 3.6.0 Adds showSong (ADR 0068).
+	 * @since 3.8.0 Adds siteLink and $home_url (ADR 0085).
 	 *
 	 * @param array<string, mixed> $station      Station row with its stream_url.
 	 * @param array<string, mixed> $media        background_url, logo_url and intro_audio_url, each optional.
@@ -76,9 +78,10 @@ final class Globals_Builder {
 	 * @param DateTimeImmutable    $now          Now, in the site timezone.
 	 * @param callable             $sanitize_key sanitize_key().
 	 * @param string|null          $edit_url     Edit URL of the station for the error reason, or null.
-	 * @return array{streamUrl: mixed, siteTitle: mixed, hideTitle: bool, showSong: bool, backgroundImage: mixed, logoImage: mixed, introAudioUrl: mixed, themeColor: string, visualizer: string, timezoneOffset: int|float, timezone: string|null, adminDiagnostics: array{editUrl: string}|null}
+	 * @param string|null          $home_url     Home URL of the site for the site link, or null.
+	 * @return array{streamUrl: mixed, siteTitle: mixed, hideTitle: bool, showSong: bool, siteLink: array{url: string}|null, backgroundImage: mixed, logoImage: mixed, introAudioUrl: mixed, themeColor: string, visualizer: string, timezoneOffset: int|float, timezone: string|null, adminDiagnostics: array{editUrl: string}|null}
 	 */
-	public static function config( array $station, array $media, string $site_title, DateTimeImmutable $now, callable $sanitize_key, ?string $edit_url = null ): array {
+	public static function config( array $station, array $media, string $site_title, DateTimeImmutable $now, callable $sanitize_key, ?string $edit_url = null, ?string $home_url = null ): array {
 		$theme_color = isset( $station['theme_color'] ) ? $sanitize_key( $station['theme_color'] ) : Station::THEMES[0];
 		if ( ! in_array( $theme_color, Station::THEMES, true ) ) {
 			$theme_color = Station::THEMES[0];
@@ -94,6 +97,9 @@ final class Globals_Builder {
 			'siteTitle'       => self::decode( ! empty( $station['station_title'] ) ? $station['station_title'] : $site_title ),
 			'hideTitle'       => ! empty( $station['hide_title'] ),
 			'showSong'        => ! empty( $station['show_song'] ),
+			'siteLink'        => ! empty( $station['show_site_link'] ) && null !== $home_url
+				? array( 'url' => $home_url )
+				: null,
 			'backgroundImage' => ! empty( $media['background_url'] ) ? $media['background_url'] : null,
 			'logoImage'       => ! empty( $media['logo_url'] ) ? $media['logo_url'] : null,
 			'introAudioUrl'   => ! empty( $media['intro_audio_url'] ) ? $media['intro_audio_url'] : null,
@@ -200,11 +206,12 @@ final class Globals_Builder {
 	 * IANA name of the timezone of a time, or null for an offset such as `-03:30`.
 	 *
 	 * @since 3.5.0
+	 * @since 3.8.0 Public, for the player block (RadioPlayerPage\WP\Player_Block).
 	 *
 	 * @param DateTimeImmutable $now Now, in the site timezone.
 	 * @return string|null
 	 */
-	private static function zone_name( DateTimeImmutable $now ): ?string {
+	public static function zone_name( DateTimeImmutable $now ): ?string {
 		$name = $now->getTimezone()->getName();
 		return in_array( $name[0], array( '+', '-' ), true ) ? null : $name;
 	}

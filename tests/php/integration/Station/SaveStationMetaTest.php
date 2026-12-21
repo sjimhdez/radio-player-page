@@ -455,6 +455,56 @@ final class SaveStationMetaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The posted show site link checkbox stores '1' (ADR 0085).
+	 */
+	public function test_posted_show_site_link_is_saved() {
+		$this->save( array( 'show_site_link' => '1' ) );
+
+		$this->assertSame( '1', $this->meta( 'show_site_link' ) );
+	}
+
+	/**
+	 * Without the checkbox in the form, a stored show site link meta is deleted.
+	 */
+	public function test_missing_show_site_link_deletes_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_show_site_link', '1' );
+
+		$this->save();
+
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_show_site_link' ) );
+	}
+
+	/**
+	 * The posted SEO fields are sanitized once and saved trimmed (ADR 0086): tags and
+	 * line breaks go; a normal text with % and & is kept as typed.
+	 */
+	public function test_posted_seo_fields_are_sanitized_and_saved() {
+		$this->save(
+			array(
+				'seo_title'       => ' Rock & Roll "Live" 100% <script>alert(1)</script> ',
+				'seo_description' => "First line\nsecond line <b>bold</b>",
+			)
+		);
+
+		$this->assertSame( 'Rock & Roll "Live" 100%', $this->meta( 'seo_title' ) );
+		$this->assertSame( 'First line second line bold', $this->meta( 'seo_description' ) );
+	}
+
+	/**
+	 * Posted empty, a stored SEO field is deleted; missing from the form (a box
+	 * removed with remove_meta_box()), it is kept as stored (ADR 0086).
+	 */
+	public function test_empty_seo_field_deletes_and_missing_one_keeps_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_seo_title', 'Old' );
+		update_post_meta( $this->station, 'radplapag_station_seo_description', 'Kept' );
+
+		$this->save( array( 'seo_title' => '' ) );
+
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_seo_title' ) );
+		$this->assertSame( 'Kept', $this->meta( 'seo_description' ) );
+	}
+
+	/**
 	 * A welcome audio that is not MP3 (the media frame offered any audio) keeps the
 	 * previous one and says so. In the CLI the URL is always missing (class
 	 * docblock), so its message comes first. K37 of docs/known-issues.md.

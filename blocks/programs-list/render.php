@@ -100,7 +100,12 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 				}
 				$slot_text = \RadioPlayerPage\Schedule\Broadcast_Times::format_time( $days, $group['time_range'], $time_format );
 				if ( $group['is_live'] ) {
-					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;"><span>' . esc_html__( 'On Air', 'radio-player-page' ) . '</span>: ' . esc_html( $slot_text ) . '</li>';
+					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;">' . sprintf(
+						/* translators: Label and value of a block line. 1: a label, such as "On Air" or "Up Next". 2: its value, such as a radio show or a time slot. */
+						esc_html( _x( '%1$s: %2$s', 'block label and value', 'radio-player-page' ) ),
+						'<span>' . esc_html__( 'On Air', 'radio-player-page' ) . '</span>',
+						esc_html( $slot_text )
+					) . '</li>';
 				} else {
 					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;">' . esc_html( $slot_text ) . '</li>';
 				}

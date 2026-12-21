@@ -54,6 +54,11 @@ defined( 'ABSPATH' ) || exit;
 	$current          = $now_playing['current'];
 	$upcoming         = $now_playing['upcoming'];
 	$station_page_url = $now_playing['station_page_url'];
+	// The format of «label: value», translatable so a language can change the separator (K95).
+	/* translators: Label and value of a block line. 1: a label, such as "On Air" or "Up Next". 2: its value, such as a radio show or a time slot. */
+	$label_and_value = esc_html( _x( '%1$s: %2$s', 'block label and value', 'radio-player-page' ) );
+	$current_value   = '<strong>' . esc_html( $current['name'] ) . '</strong>' . ( empty( $current['is_rerun'] ) ? '' : ' ' . esc_html__( '(Rerun)', 'radio-player-page' ) );
+	$upcoming_value  = null === $upcoming ? '' : '<strong>' . esc_html( $upcoming['name'] ) . '</strong>' . ( empty( $upcoming['is_rerun'] ) ? '' : ' ' . esc_html__( '(Rerun)', 'radio-player-page' ) );
 	// phpcs:disable Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace -- Inline markup: a line break here would change the block's HTML output.
 	?>
 	<div <?php echo wp_kses_post( get_block_wrapper_attributes() ); ?>>
@@ -61,9 +66,9 @@ defined( 'ABSPATH' ) || exit;
 			<h<?php echo (int) $heading_level; ?> class="wp-block-title" style="font-size: 1.5rem;">
 				
 				<?php if ( '' !== $station_page_url ) : ?>
-					<a href="<?php echo esc_url( $station_page_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'On Air', 'radio-player-page' ); ?>: <strong><?php echo esc_html( $current['name'] ); ?></strong><?php if ( ! empty( $current['is_rerun'] ) ) : ?> <?php esc_html_e( '(Rerun)', 'radio-player-page' ); ?><?php endif; ?></a>
+					<a href="<?php echo esc_url( $station_page_url ); ?>" target="_blank" rel="noopener noreferrer"><?php printf( $label_and_value, esc_html__( 'On Air', 'radio-player-page' ), $current_value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The format and both values are escaped above. ?></a>
 				<?php else : ?>
-					<?php esc_html_e( 'On Air', 'radio-player-page' ); ?>: <strong><?php echo esc_html( $current['name'] ); ?></strong><?php if ( ! empty( $current['is_rerun'] ) ) : ?> <?php esc_html_e( '(Rerun)', 'radio-player-page' ); ?><?php endif; ?>
+					<?php printf( $label_and_value, esc_html__( 'On Air', 'radio-player-page' ), $current_value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The format and both values are escaped above. ?>
 				<?php endif; ?>
 			</h<?php echo (int) $heading_level; ?>>
 			<?php if ( $show_logo && $current['logo_id'] > 0 ) : ?>
@@ -103,7 +108,7 @@ defined( 'ABSPATH' ) || exit;
 		</article>
 		<?php if ( null !== $upcoming ) : ?>
 			<article class="wp-block-group" data-program-id="<?php echo esc_attr( $upcoming['id'] ); ?>" style="padding-top: 1em; font-size: 90%;">
-				<h<?php echo (int) $heading_level; ?> class="wp-block-title" style="font-size: 1.5rem;"><?php esc_html_e( 'Up Next', 'radio-player-page' ); ?>: <strong><?php echo esc_html( $upcoming['name'] ); ?></strong><?php if ( ! empty( $upcoming['is_rerun'] ) ) : ?> <?php esc_html_e( '(Rerun)', 'radio-player-page' ); ?><?php endif; ?></h<?php echo (int) $heading_level; ?>>
+				<h<?php echo (int) $heading_level; ?> class="wp-block-title" style="font-size: 1.5rem;"><?php printf( $label_and_value, esc_html__( 'Up Next', 'radio-player-page' ), $upcoming_value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The format and both values are escaped above. ?></h<?php echo (int) $heading_level; ?>>
 				<p class="wp-block-paragraph" style="font-size: 90%;">
 					<?php echo esc_html( $upcoming['time_range'] ); ?>
 				</p>

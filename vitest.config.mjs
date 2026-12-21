@@ -16,6 +16,8 @@ export default defineConfig( {
 				'admin/js/stream-rules.js': { lines: 85 },
 				// Spec 0030 (ADR 0080): the dismissal of the survey notice.
 				'admin/js/survey-notice.js': { lines: 85 },
+				// Spec 0034 (ADR 0086): the SEO box rules.
+				'admin/js/seo-rules.js': { lines: 85 },
 			},
 		},
 		projects: [

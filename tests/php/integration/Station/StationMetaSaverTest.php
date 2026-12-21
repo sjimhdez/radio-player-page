@@ -499,7 +499,7 @@ final class StationMetaSaverTest extends WP_UnitTestCase {
 		Station_Meta_Saver::save( $this->station, array( 'schedule' => array( 'monday' => array( $slot, $overlapping ) ) ) );
 
 		$this->assertSame(
-			'Radio show "Night Owl" on Monday: Time slot overlaps with "Radio Show #' . $deleted . ' (Deleted)".',
+			'Radio show “Night Owl” on Monday: Time slot overlaps with “Radio Show #' . $deleted . ' (Deleted)”.',
 			get_transient( 'radplapag_station_schedule_errors_' . $this->station )
 		);
 	}
@@ -598,5 +598,120 @@ final class StationMetaSaverTest extends WP_UnitTestCase {
 
 		$this->assertNotContains( 'added_post_meta:radplapag_station_show_song', $writes );
 		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_show_song' ) );
+	}
+
+	// Show site link (ADR 0085).
+
+	/**
+	 * Checked, the show site link meta is written as '1', after the show song and
+	 * before the schedule.
+	 */
+	public function test_checked_show_site_link_is_written_as_one() {
+		$writes = $this->save_and_record_writes(
+			array(
+				'show_song'      => true,
+				'show_site_link' => true,
+			)
+		);
+
+		$this->assertSame( '1', $this->meta( 'show_site_link' ) );
+		$show_song = array_search( 'added_post_meta:radplapag_station_show_song', $writes, true );
+		$this->assertSame( 'added_post_meta:radplapag_station_show_site_link', $writes[ $show_song + 1 ] );
+		$this->assertSame( 'added_post_meta:radplapag_station_schedule', $writes[ $show_song + 2 ] );
+	}
+
+	/**
+	 * Unchecked, a stored show site link meta is deleted: no row is left.
+	 */
+	public function test_unchecked_show_site_link_deletes_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_show_site_link', '1' );
+
+		Station_Meta_Saver::save( $this->station, array( 'show_site_link' => false ) );
+
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_show_site_link' ) );
+	}
+
+	/**
+	 * A station without the meta (one of 3.4.2) saved without the checkbox gets no
+	 * show site link row.
+	 */
+	public function test_save_without_the_checkbox_writes_no_show_site_link() {
+		$writes = $this->save_and_record_writes( array() );
+
+		$this->assertNotContains( 'added_post_meta:radplapag_station_show_site_link', $writes );
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_show_site_link' ) );
+	}
+
+	// SEO title and description (ADR 0086).
+
+	/**
+	 * Filled, the SEO fields are written trimmed, after the schedule.
+	 */
+	public function test_seo_fields_are_written_trimmed_after_the_schedule() {
+		$writes = $this->save_and_record_writes(
+			array(
+				'seo_title'       => '  Rock & Roll "Live" 100%  ',
+				'seo_description' => ' News, music & more. ',
+			)
+		);
+
+		$this->assertSame( 'Rock & Roll "Live" 100%', $this->meta( 'seo_title' ) );
+		$this->assertSame( 'News, music & more.', $this->meta( 'seo_description' ) );
+		$schedule = array_search( 'added_post_meta:radplapag_station_schedule', $writes, true );
+		$this->assertSame( 'added_post_meta:radplapag_station_seo_title', $writes[ $schedule + 1 ] );
+		$this->assertSame( 'added_post_meta:radplapag_station_seo_description', $writes[ $schedule + 2 ] );
+	}
+
+	/**
+	 * A backslash is kept: the value is slashed before update_post_meta().
+	 */
+	public function test_seo_fields_keep_a_backslash() {
+		Station_Meta_Saver::save( $this->station, array( 'seo_title' => 'C:\\x' ) );
+
+		$this->assertSame( 'C:\\x', $this->meta( 'seo_title' ) );
+	}
+
+	/**
+	 * Emptied (or only spaces), a stored SEO field is deleted: no row is left.
+	 */
+	public function test_emptied_seo_fields_delete_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_seo_title', 'Old' );
+		update_post_meta( $this->station, 'radplapag_station_seo_description', 'Old' );
+
+		Station_Meta_Saver::save(
+			$this->station,
+			array(
+				'seo_title'       => '',
+				'seo_description' => '   ',
+			)
+		);
+
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_seo_title' ) );
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_seo_description' ) );
+	}
+
+	/**
+	 * Without the SEO keys in the input, the stored SEO fields are kept (ADR 0086).
+	 */
+	public function test_missing_seo_fields_keep_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_seo_title', 'Title' );
+		update_post_meta( $this->station, 'radplapag_station_seo_description', 'Description' );
+
+		Station_Meta_Saver::save( $this->station, array() );
+
+		$this->assertSame( 'Title', $this->meta( 'seo_title' ) );
+		$this->assertSame( 'Description', $this->meta( 'seo_description' ) );
+	}
+
+	/**
+	 * A station saved without the SEO fields (one of 3.4.2) gets no SEO rows.
+	 */
+	public function test_save_without_the_seo_fields_writes_no_rows() {
+		$writes = $this->save_and_record_writes( array() );
+
+		$this->assertNotContains( 'added_post_meta:radplapag_station_seo_title', $writes );
+		$this->assertNotContains( 'added_post_meta:radplapag_station_seo_description', $writes );
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_seo_title' ) );
+		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_seo_description' ) );
 	}
 }

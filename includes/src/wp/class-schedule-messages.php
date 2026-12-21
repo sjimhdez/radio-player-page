@@ -56,31 +56,31 @@ final class Schedule_Messages {
 				);
 			case 'format':
 				return sprintf(
-					/* translators: 1: Program name, 2: Day name */
-					__( 'Radio show "%1$s" on %2$s: Invalid time format. Times must be in HH:MM format.', 'radio-player-page' ),
+					/* translators: 1: Radio show name, 2: Day name */
+					__( 'Radio show “%1$s” on %2$s: Invalid time format. Times must be in HH:MM format.', 'radio-player-page' ),
 					$error['program'],
 					$day
 				);
 			case 'end_before_start':
 				// The validator does not emit it (end <= start crosses midnight); the string stays translated.
 				return sprintf(
-					/* translators: 1: Program name, 2: Day name */
-					__( 'Radio show "%1$s" on %2$s: End time must be after start time.', 'radio-player-page' ),
+					/* translators: 1: Radio show name, 2: Day name */
+					__( 'Radio show “%1$s” on %2$s: End time must be after start time.', 'radio-player-page' ),
 					$error['program'],
 					$day
 				);
 			case 'overlap':
 				return sprintf(
-					/* translators: 1: Program name, 2: Day name, 3: Overlapping program name */
-					__( 'Radio show "%1$s" on %2$s: Time slot overlaps with "%3$s".', 'radio-player-page' ),
+					/* translators: 1: Radio show name, 2: Day name, 3: Overlapping radio show name */
+					__( 'Radio show “%1$s” on %2$s: Time slot overlaps with “%3$s”.', 'radio-player-page' ),
 					$error['program'],
 					$day,
 					$error['other']
 				);
 			case 'cross_midnight_overlap':
 				return sprintf(
-					/* translators: 1: Program name, 2: Day name, 3: Overlapping program name, 4: Next day name */
-					__( 'Radio show "%1$s" on %2$s (crosses midnight) overlaps with "%3$s" on %4$s.', 'radio-player-page' ),
+					/* translators: 1: Radio show name, 2: Day name, 3: Overlapping radio show name, 4: Next day name */
+					__( 'Radio show “%1$s” on %2$s (crosses midnight) overlaps with “%3$s” on %4$s.', 'radio-player-page' ),
 					$error['program'],
 					$day,
 					$error['other'],

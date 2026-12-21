@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { ADMIN_STATE, readSeed, seededId } from './seed';
-import { stationInstant } from './support/clock';
+import { shiftDate, stationInstant } from './support/clock';
 import { startPlayback } from './support/player';
 import { wpCli } from './support/wp-cli';
 
@@ -179,6 +179,16 @@ test.describe( 'a11y: player', () => {
 		await expectNoNewViolations( page, testInfo, 'player · hidden title' );
 	} );
 
+	// Spec 0033 (A11, ADR 0085): the link to the site home page in the header.
+	test( 'site link', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls[ 'site-link' ] );
+		await expect(
+			page.getByRole( 'link', { name: /^Go to / } )
+		).toBeVisible();
+
+		await expectNoNewViolations( page, testInfo, 'player · site link' );
+	} );
+
 	// Spec 0020 (A12): the line of the current song, below the name.
 	test( 'current song', async ( { page }, testInfo ) => {
 		await page.goto( readSeed().urls[ 'song-icecast' ] );
@@ -314,6 +324,92 @@ test( 'a11y: blocks page', async ( { page }, testInfo ) => {
 	] );
 } );
 
+test.describe( 'a11y: player block', () => {
+	const BLOCK = '.wp-block-radplapag-player';
+
+	test( 'stopped, with two blocks', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls[ 'player-block-two' ] );
+		await expect( page.locator( BLOCK ) ).toHaveCount( 2 );
+
+		await expectNoNewViolations( page, testInfo, 'player block · stopped', [
+			BLOCK,
+		] );
+	} );
+
+	// The block styles only move the parts of the card (ADR 0099 and 0102): the
+	// vertical one, by default, and the horizontal one.
+	test( 'stopped, in the vertical style', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls[ 'player-block-vertical' ] );
+		await expect( page.locator( BLOCK ) ).toHaveClass(
+			/is-style-vertical/
+		);
+
+		await expectNoNewViolations(
+			page,
+			testInfo,
+			'player block · vertical',
+			[ BLOCK ]
+		);
+	} );
+
+	test( 'stopped, in the horizontal style', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls[ 'player-block-horizontal' ] );
+		await expect( page.locator( BLOCK ) ).toHaveClass(
+			/is-style-horizontal/
+		);
+
+		await expectNoNewViolations(
+			page,
+			testInfo,
+			'player block · horizontal',
+			[ BLOCK ]
+		);
+	} );
+
+	test( 'playing', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls[ 'player-block-mp3' ] );
+		const button = page.locator( `${ BLOCK }__button` );
+		await button.click();
+		await expect( button ).toHaveClass( /is-playing/ );
+
+		await expectNoNewViolations( page, testInfo, 'player block · playing', [
+			BLOCK,
+		] );
+	} );
+
+	// Monday 10:30 at the station: E2E Program B, a rerun, is on air.
+	test( 'with a rerun on air', async ( { page }, testInfo ) => {
+		await shiftDate( page, '2026-11-30T05:00:00Z' );
+		await page.goto( readSeed().urls[ 'player-block-mp3' ] );
+		const onAir = page.locator( `${ BLOCK }__on-air` );
+		await expect( onAir ).toHaveText( 'ON AIR E2E Program B (Rerun)', {
+			useInnerText: true,
+		} );
+		// The radio show changes in silence: the line is not a live region.
+		await expect( onAir ).not.toHaveAttribute( 'aria-live' );
+		await expect( onAir.locator( '[aria-live], [role]' ) ).toHaveCount( 0 );
+
+		await expectNoNewViolations(
+			page,
+			testInfo,
+			'player block · rerun on air',
+			[ BLOCK ]
+		);
+	} );
+
+	test( 'error', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls[ 'player-block-broken-mp3' ] );
+		await page.locator( `${ BLOCK }__button` ).click();
+		await expect(
+			page.locator( BLOCK ).getByRole( 'status' )
+		).not.toHaveText( '' );
+
+		await expectNoNewViolations( page, testInfo, 'player block · error', [
+			BLOCK,
+		] );
+	} );
+} );
+
 // Gap of ADR 0023 (audit 4.5): a station with a 24-hour slot on each day, so
 // now-playing and the `is-live` branches of the other two always render.
 test( 'a11y: blocks page with a program always on air', async ( {
@@ -368,6 +464,7 @@ test.describe( 'a11y: meta boxes', () => {
 		await expectNoNewViolations( page, testInfo, 'station meta boxes', [
 			'#radplapag_station_details',
 			'#radplapag_station_schedule',
+			'#radplapag_station_seo',
 		] );
 	} );
 
