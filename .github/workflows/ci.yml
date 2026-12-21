@@ -142,8 +142,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            player/package-lock.json
+            blocks/player/package-lock.json
       - run: npm ci
+      - run: npm ci --prefix player
+      - run: npm ci --prefix blocks/player
       - run: npm run lint:js
       - run: npm run test:coverage
 
@@ -176,7 +181,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        block: [schedule, programs-list, now-playing]
+        block: [schedule, programs-list, now-playing, player]
     defaults:
       run:
         working-directory: blocks/${{ matrix.block }}
@@ -203,11 +208,11 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: GPL-compatible licenses of bundled dependencies
-        run: node scripts/check-licenses.mjs player blocks/schedule blocks/programs-list blocks/now-playing
+        run: node scripts/check-licenses.mjs player blocks/schedule blocks/programs-list blocks/now-playing blocks/player
       - name: npm audit (runtime dependencies)
         run: |
           set -euo pipefail
-          for project in player blocks/schedule blocks/programs-list blocks/now-playing; do
+          for project in player blocks/schedule blocks/programs-list blocks/now-playing blocks/player; do
             echo "::group::$project"
             (cd "$project" && npm audit --omit=dev --audit-level=high)
             echo "::endgroup::"

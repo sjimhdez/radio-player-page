@@ -1,0 +1,9 @@
+	<div style="--radplapag-player-accent:#FFFFFF" class="wp-block-radplapag-player" data-wp-interactive="radplapag/player" data-wp-init="callbacks.startOnAir" data-wp-context='{"streamUrl":"","name":"Second","logoUrl":null,"schedule":{"wednesday":[{"program_id":"{{PROGRAM:Early}}","start":"10:00","end":"11:30","is_rerun":false}]},"programs":[{"id":"{{PROGRAM:Early}}","name":"Early"}],"timezone":null,"timezoneOffset":{{OFFSET}},"onAirName":"Early","onAirRerun":false,"status":"stopped","error":false}'>
+				<div class="wp-block-radplapag-player__info">
+			<p id="wp-block-radplapag-player__name-{{ID}}" class="wp-block-radplapag-player__name">Second</p>
+						<p class="wp-block-radplapag-player__on-air"><span data-wp-bind--hidden="!context.onAirName"><span class="wp-block-radplapag-player__chip">On Air</span> <strong data-wp-text="context.onAirName">Early</strong><span hidden data-wp-bind--hidden="!context.onAirRerun"> (Rerun)</span></span></p>
+		</div>
+		<button aria-busy="false" type="button" class="wp-block-radplapag-player__button" aria-label="Play" aria-describedby="wp-block-radplapag-player__name-{{ID}}" data-wp-on--click="actions.toggle" data-wp-bind--aria-label="state.buttonLabel" data-wp-bind--aria-busy="state.isBusy" data-wp-class--is-connecting="state.isBusy" data-wp-class--is-playing="state.isPlaying"><span class="wp-block-radplapag-player__icon" aria-hidden="true"></span></button>
+						<p class="wp-block-radplapag-player__status" role="status" data-wp-text="state.statusText" data-wp-class--is-error="context.error"></p>
+	</div>
+	

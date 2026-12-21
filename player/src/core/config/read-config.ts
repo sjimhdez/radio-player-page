@@ -4,6 +4,7 @@ import type {
   ProgramDefinition,
   ResolvedConfig,
   Schedule,
+  SiteLink,
 } from 'src/types/global'
 
 /** The theme colors the admin offers; anything else falls back to neutral */
@@ -50,6 +51,15 @@ function readAdminDiagnostics(value: unknown): AdminDiagnostics | null {
   }
   const { editUrl } = value as { editUrl?: unknown }
   return typeof editUrl === 'string' && /^https?:\/\//i.test(editUrl) ? { editUrl } : null
+}
+
+/** siteLink with only its url, or null if it is not an object with an http(s) url (ADR 0085) */
+function readSiteLink(value: unknown): SiteLink | null {
+  if (value === null || typeof value !== 'object') {
+    return null
+  }
+  const { url } = value as { url?: unknown }
+  return typeof url === 'string' && /^https?:\/\//i.test(url) ? { url } : null
 }
 
 /** The window.RADPLAPAG_* globals as WordPress prints them, before validation */
@@ -101,6 +111,7 @@ export function readConfig({ config, programs, schedule }: RawGlobals): Resolved
     hideTitle: config?.hideTitle === true,
     // Only a real true shows the current song (ADR 0068)
     showSong: config?.showSong === true,
+    siteLink: readSiteLink(config?.siteLink),
     backgroundImage: config?.backgroundImage || undefined,
     logoImage: config?.logoImage || undefined,
     introAudioUrl: config?.introAudioUrl || undefined,

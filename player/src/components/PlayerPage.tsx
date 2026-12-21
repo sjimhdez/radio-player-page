@@ -20,6 +20,7 @@ import VolumeControl from 'src/components/VolumeControl'
 import SleepMode from 'src/components/SleepMode'
 import SleepTimer from 'src/components/SleepTimer'
 import TimezoneClock from 'src/components/TimezoneClock'
+import SiteLink from 'src/components/SiteLink'
 import ScheduleModal from 'src/components/ScheduleModal'
 import AllProgramsModal from 'src/components/AllProgramsModal'
 import useTransmissionTime from 'src/hooks/use-transmission-time'
@@ -47,7 +48,8 @@ const reasonValues = (reason: ErrorReason) => ('status' in reason ? { status: re
  * differs from the station's, and the error alert.
  *
  * Reads the configuration through useConfig(). With showSong it shows the current song
- * (ADR 0068); with adminDiagnostics (users who can manage_options) the error alert adds
+ * (ADR 0068); with siteLink, a link to the site home page at the start of the header
+ * (ADR 0085); with adminDiagnostics (users who can manage_options) the error alert adds
  * the reason and a link to test the stream (ADR 0065).
  */
 const PlayerPage = () => {
@@ -175,10 +177,12 @@ const PlayerPage = () => {
 
   // The station info goes to the top while a visualizer draws
   const atTop = status === 'playing' && showVisualizer && !visualizerMetadata.forceVerticalCenter
-  // Top row: the clock, or at least 16px without it
-  const topRowMin = transmissionTimeData.hasDifference ? 'auto' : '16px'
+  // The header holds the site link and the clock, each only when there is one
+  const hasHeader = config.siteLink !== null || transmissionTimeData.hasDifference
+  // Top row: the header, or at least 16px without it
+  const topRowMin = hasHeader ? 'auto' : '16px'
 
-  // In flow: header (clock), main (station info over the visualizer layer) and
+  // In flow: header (site link and clock), main (station info over the visualizer layer) and
   // the controls region, as landmarks (K61, ADR 0051). The outer rows share the
   // free space, so the station info sits in the middle of the window; with no
   // room, the controls row keeps its content and the station info goes up.
@@ -197,7 +201,7 @@ const PlayerPage = () => {
         '@supports (height: 100dvh)': { height: '100dvh' },
       }}
     >
-      {transmissionTimeData.hasDifference && (
+      {hasHeader && (
         <Box
           component="header"
           sx={{
@@ -205,11 +209,14 @@ const PlayerPage = () => {
             alignSelf: 'start',
             display: 'flex',
             justifyContent: 'flex-end',
+            // The 40px link and the clock on one line
+            alignItems: 'center',
             p: 2,
             position: 'relative',
             zIndex: 1,
           }}
         >
+          {config.siteLink && <SiteLink siteLink={config.siteLink} />}
           <TimezoneClock transmissionTimeData={transmissionTimeData} />
         </Box>
       )}

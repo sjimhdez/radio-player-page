@@ -153,6 +153,65 @@ describe('Dashboard error for administrators', () => {
   })
 })
 
+// The link to the site home page, in a new tab, only with siteLink (ADR 0085).
+describe('Dashboard site link', () => {
+  const NAME = 'Go to website (opens in a new tab)'
+
+  function setConfig(siteLink: PluginConfig['siteLink'], timezoneOffset = 0) {
+    window.RADPLAPAG_CONFIG = {
+      streamUrl: 'https://radio.test/live.mp3',
+      siteTitle: 'Radio Test',
+      themeColor: 'neutral',
+      visualizer: 'oscilloscope',
+      timezoneOffset,
+      siteLink,
+    }
+  }
+
+  afterEach(() => {
+    delete window.RADPLAPAG_CONFIG
+  })
+
+  it('renders no header without the link and without the clock', () => {
+    setConfig(null)
+    const { container } = render(<PlayerPage />)
+
+    expect(container.querySelector('header')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('links to the home page in a new tab, with the new tab in its name', () => {
+    setConfig({ url: 'https://site.test/' })
+    const { container } = render(<PlayerPage />)
+
+    const link = screen.getByRole('link', { name: NAME })
+    expect(link.getAttribute('href')).toBe('https://site.test/')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener')
+    expect(container.querySelector('header')?.contains(link)).toBe(true)
+  })
+
+  it('puts the link before the clock in the header', () => {
+    // TZ=UTC in the test process: +5 shows the clock
+    setConfig({ url: 'https://site.test/' }, 5)
+    const { container } = render(<PlayerPage />)
+
+    const header = container.querySelector('header')!
+    const link = screen.getByRole('link', { name: NAME })
+    expect(header.children).toHaveLength(2)
+    expect(header.firstElementChild).toBe(link)
+  })
+
+  it('keeps the header with only the clock as it was', () => {
+    setConfig(null, 5)
+    const { container } = render(<PlayerPage />)
+
+    const header = container.querySelector('header')!
+    expect(header.children).toHaveLength(1)
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
 describe('Dashboard sleep mode', () => {
   beforeEach(() => {
     vi.useFakeTimers()

@@ -78,6 +78,27 @@ final class UninstallTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The show site link meta goes with its station: no row of it is left (ADR 0085).
+	 */
+	public function test_deletes_the_show_site_link_meta() {
+		global $wpdb;
+
+		$this->factory_rpp->station( 'Link', array( 'show_site_link' => '1' ) );
+		$this->factory_rpp->station(
+			'Link draft',
+			array(
+				'status'         => 'draft',
+				'show_site_link' => '1',
+			)
+		);
+		$this->assertSame( '2', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = %s", 'radplapag_station_show_site_link' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		self::uninstall();
+
+		$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = %s", 'radplapag_station_show_site_link' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
 	 * The show song meta goes with its station: no row of it is left (ADR 0068).
 	 */
 	public function test_deletes_the_show_song_meta() {
@@ -95,6 +116,26 @@ final class UninstallTest extends WP_UnitTestCase {
 		self::uninstall();
 
 		$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = %s", 'radplapag_station_show_song' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * The SEO title and description go with their station: no row of them is left (ADR 0086).
+	 */
+	public function test_deletes_the_seo_meta() {
+		global $wpdb;
+
+		$seo = array(
+			'seo_title'       => 'Title',
+			'seo_description' => 'Description',
+		);
+		$this->factory_rpp->station( 'SEO', $seo );
+		$this->factory_rpp->station( 'SEO draft', array( 'status' => 'draft' ) + $seo );
+
+		self::uninstall();
+
+		foreach ( array( 'radplapag_station_seo_title', 'radplapag_station_seo_description' ) as $key ) {
+			$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = %s", $key ) ), $key ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
 	}
 
 	/**

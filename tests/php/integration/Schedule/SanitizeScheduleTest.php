@@ -28,9 +28,9 @@ final class SanitizeScheduleTest extends WP_UnitTestCase {
 	const ERROR_CODES = array(
 		'required'               => '/^Radio show on \w+: All fields \(radio show, start time, end time\) are required\./',
 		'invalid_program'        => '/^Radio show on \w+: Please select a valid radio show\./',
-		'format'                 => '/^Radio show "[^"]*" on \w+: Invalid time format\./',
-		'overlap'                => '/^Radio show "[^"]*" on \w+: Time slot overlaps with "[^"]*"\./',
-		'cross_midnight_overlap' => '/^Radio show "[^"]*" on \w+ \(crosses midnight\) overlaps with "[^"]*" on \w+\./',
+		'format'                 => '/^Radio show “[^”]*” on \w+: Invalid time format\./u',
+		'overlap'                => '/^Radio show “[^”]*” on \w+: Time slot overlaps with “[^”]*”\./u',
+		'cross_midnight_overlap' => '/^Radio show “[^”]*” on \w+ \(crosses midnight\) overlaps with “[^”]*” on \w+\./u',
 	);
 
 	/**
@@ -284,7 +284,7 @@ final class SanitizeScheduleTest extends WP_UnitTestCase {
 		$this->assertWPError( $result );
 		$this->assertSame( 'radplapag_schedule_validation', $result->get_error_code() );
 		$this->assertSame(
-			'Radio show "B" on Monday: Invalid time format. Times must be in HH:MM format.',
+			'Radio show “B” on Monday: Invalid time format. Times must be in HH:MM format.',
 			$result->get_error_message()
 		);
 	}
@@ -307,7 +307,7 @@ final class SanitizeScheduleTest extends WP_UnitTestCase {
 
 		$this->assertWPError( $result );
 		$this->assertSame(
-			'Radio show "B" on Monday: Invalid time format. Times must be in HH:MM format.'
+			'Radio show “B” on Monday: Invalid time format. Times must be in HH:MM format.'
 			. ' Radio show on Monday: All fields (radio show, start time, end time) are required.'
 			. ' Radio show on Wednesday: Please select a valid radio show.',
 			$result->get_error_message()
@@ -331,8 +331,8 @@ final class SanitizeScheduleTest extends WP_UnitTestCase {
 
 		$this->assertWPError( $result );
 		$this->assertSame(
-			'Radio show "A" on Friday: Invalid time format. Times must be in HH:MM format.'
-			. ' Radio show "C" on Monday (crosses midnight) overlaps with "D" on Tuesday.',
+			'Radio show “A” on Friday: Invalid time format. Times must be in HH:MM format.'
+			. ' Radio show “C” on Monday (crosses midnight) overlaps with “D” on Tuesday.',
 			$result->get_error_message()
 		);
 	}

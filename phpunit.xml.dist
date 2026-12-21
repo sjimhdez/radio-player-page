@@ -23,6 +23,7 @@
 			<file>blocks/schedule/render.php</file>
 			<file>blocks/programs-list/render.php</file>
 			<file>blocks/now-playing/render.php</file>
+			<file>blocks/player/render.php</file>
 		</include>
 	</coverage>
 </phpunit>

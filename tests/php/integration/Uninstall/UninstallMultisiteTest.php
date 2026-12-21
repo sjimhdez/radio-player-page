@@ -41,9 +41,12 @@ final class UninstallMultisiteTest extends WP_UnitTestCase {
 				$factory->station(
 					'Station',
 					array(
-						'stream_url' => 'https://example.com/a.mp3',
-						'hide_title' => '1',
-						'show_song'  => '1',
+						'stream_url'      => 'https://example.com/a.mp3',
+						'hide_title'      => '1',
+						'show_song'       => '1',
+						'show_site_link'  => '1',
+						'seo_title'       => 'Title',
+						'seo_description' => 'Description',
 					)
 				),
 				$factory->program( 'Program', array( 'description' => 'Text' ) ),

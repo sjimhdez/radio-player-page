@@ -28,15 +28,19 @@ final class Station_Meta_Saver {
 	 * the URL and the player page each one if it is valid (ADR 0048), the five
 	 * other metas (a rejected attachment keeps the stored one, K37), the hide title
 	 * and show song metas ('1' when checked; deleted when not, ADR 0054 and 0068),
-	 * and the schedule through Schedule_Sanitizer, with the program IDs of the saved
-	 * schedule so a slot of a deleted program is kept (K106, ADR 0062).
+	 * the schedule through Schedule_Sanitizer, with the program IDs of the saved
+	 * schedule so a slot of a deleted program is kept (K106, ADR 0062), and the SEO
+	 * title and description, trimmed (deleted when empty; kept when the key is
+	 * missing, ADR 0086).
 	 *
 	 * @since 3.5.0
 	 * @since 3.6.0 Sanitizes the schedule with Schedule_Sanitizer and the saved program IDs.
 	 * @since 3.6.0 Saves the show song meta (ADR 0068).
+	 * @since 3.8.0 Saves the SEO title and description (ADR 0086).
+	 * @since 3.8.0 Saves the show site link meta (ADR 0085).
 	 *
 	 * @param int                  $post_id Station post ID.
-	 * @param array<string, mixed> $input   Unslashed form fields by key (stream_url, player_page, background_id, logo_id, intro_audio_id, theme_color, visualizer, hide_title, show_song, schedule); a missing key reads as a form without that field.
+	 * @param array<string, mixed> $input   Unslashed form fields by key (stream_url, player_page, background_id, logo_id, intro_audio_id, theme_color, visualizer, hide_title, show_song, show_site_link, schedule, and seo_title and seo_description, already sanitized); a missing key reads as a form without that field, which for the SEO fields keeps the stored value.
 	 * @return void
 	 */
 	public static function save( int $post_id, array $input ): void {
@@ -89,6 +93,11 @@ final class Station_Meta_Saver {
 		} else {
 			delete_post_meta( $post_id, 'radplapag_station_show_song' );
 		}
+		if ( ! empty( $input['show_site_link'] ) ) {
+			update_post_meta( $post_id, 'radplapag_station_show_site_link', '1' );
+		} else {
+			delete_post_meta( $post_id, 'radplapag_station_show_site_link' );
+		}
 
 		// The slot of a program deleted for good is kept if the station had it (K106, ADR 0062).
 		$saved_json = get_post_meta( $post_id, 'radplapag_station_schedule', true );
@@ -101,6 +110,18 @@ final class Station_Meta_Saver {
 		} else {
 			delete_transient( 'radplapag_station_schedule_errors_' . $post_id );
 			update_post_meta( $post_id, 'radplapag_station_schedule', wp_json_encode( $sanitized ) );
+		}
+
+		foreach ( array( 'seo_title', 'seo_description' ) as $key ) {
+			if ( ! array_key_exists( $key, $input ) ) {
+				continue;
+			}
+			$value = is_string( $input[ $key ] ) ? trim( $input[ $key ] ) : '';
+			if ( '' !== $value ) {
+				update_post_meta( $post_id, 'radplapag_station_' . $key, wp_slash( $value ) );
+			} else {
+				delete_post_meta( $post_id, 'radplapag_station_' . $key );
+			}
 		}
 	}
 

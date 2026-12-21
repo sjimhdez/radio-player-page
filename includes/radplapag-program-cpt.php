@@ -234,7 +234,7 @@ function radplapag_get_station_programs_for_select( $station_id ) {
 			} else {
 				$status = \RadioPlayerPage\WP\Post_Status_Label::of( $post->post_status );
 			}
-			/* translators: 1: program name, 2: program status, such as Draft or Trash. */
+			/* translators: 1: radio show name, 2: radio show status, such as Draft or Trash. */
 			$label = sprintf( __( '%1$s (%2$s)', 'radio-player-page' ), $post->post_title, $status );
 		}
 		$out[] = array(
@@ -357,7 +357,7 @@ function radplapag_program_edit_scripts() {
 		'radplapag-program-admin',
 		$admin_url . 'js/program-admin.js',
 		array( 'jquery', 'media-editor' ),
-		'3.7.0',
+		'3.8.0',
 		true
 	);
 }

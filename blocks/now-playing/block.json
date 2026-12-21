@@ -5,6 +5,9 @@
   "version": "1.0.0",
   "title": "RPP: On Air",
   "category": "widgets",
+  "keywords": [
+    "now playing"
+  ],
   "description": "Display the radio show on air for a station, with its time slot, and the next radio show if it starts within 10 minutes.",
   "textdomain": "radio-player-page",
   "editorScript": "file:./build/index.js",

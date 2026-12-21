@@ -24,9 +24,6 @@ final class AdminScreensTest extends WP_UnitTestCase {
 	 * Keys of radplapag_get_admin_strings()['strings'], in order.
 	 */
 	const STRING_KEYS = array(
-		'addProgramImage',
-		'selectImage',
-		'changeImage',
 		'streamUrlRequired',
 		'streamUrlInvalid',
 		'streamUrlScheme',
@@ -41,33 +38,21 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		'sunday',
 		'invalidTimeFormat',
 		'unnamedProgram',
-		'timeSlotOverlapsWith',
 		'timeSlotOverlapsWithMessage',
 		'pleaseSelectProgram',
-		'pleaseSelectProgramWithName',
 		'allFieldsRequired',
 		'selectProgram',
 		'to',
 		'remove',
 		'removeTimeSlot',
 		'scheduleRerun',
-		'showMoreFields',
-		'hideMoreFields',
-		'programName',
-		'programImageLabel',
-		'programDescription',
-		'descriptionLabel',
-		'programExtendedDescription',
-		'extendedDescriptionLabel',
-		'removeImage',
-		'recommendedImageSize',
-		'recommendedProgramImageSize',
-		'removeProgram',
-		'programNameRequired',
 		'programNotPublished',
 		'programLabel',
 		'startTimeLabel',
 		'endTimeLabel',
+		'seoCount',
+		'seoCountOver',
+		'seoDefaultDescription',
 		'streamTesting',
 		'streamUseUrl',
 		'streamMountLabel',
@@ -287,7 +272,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertSame( $this->plugin_version(), $style->ver );
 
 		foreach ( array(
-			'radplapag-station-admin' => array( 'station-admin.js', array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules' ) ),
+			'radplapag-station-admin' => array( 'station-admin.js', array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules', 'radplapag-seo-rules' ) ),
 			'radplapag-program-admin' => array( 'program-admin.js', array( 'jquery', 'media-editor' ) ),
 		) as $handle => list( $file, $deps ) ) {
 			$script = wp_scripts()->registered[ $handle ];
@@ -302,6 +287,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		foreach ( array(
 			'radplapag-schedule-rules' => 'schedule-rules.js',
 			'radplapag-stream-rules'   => 'stream-rules.js',
+			'radplapag-seo-rules'      => 'seo-rules.js',
 		) as $handle => $file ) {
 			$rules = wp_scripts()->registered[ $handle ];
 			$this->assertTrue( wp_script_is( $handle, 'registered' ), $handle );
@@ -326,6 +312,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertFalse( wp_script_is( 'radplapag-station-admin', 'enqueued' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-schedule-rules', 'registered' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-stream-rules', 'registered' ) );
+		$this->assertFalse( wp_script_is( 'radplapag-seo-rules', 'registered' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-program-admin', 'enqueued' ) );
 		$this->assertSame( $media, did_action( 'wp_enqueue_media' ) );
 
@@ -360,7 +347,8 @@ final class AdminScreensTest extends WP_UnitTestCase {
 	 * The station screen localizes radplapagAdmin: the admin strings with the programs of
 	 * the station (ADR 0045) plus the pages of other stations. In the CLI, filter_input()
 	 * reads no `post`, so it is a new station and no station is excluded (the exclusion
-	 * is checked below and in e2e, phase 2).
+	 * is checked below and in e2e, phase 2). The site name of the SEO placeholders is
+	 * decoded once (ADR 0086).
 	 */
 	public function test_station_screen_localizes_radplapag_admin() {
 		$main  = $this->factory_rpp->page( 'Main Player' );
@@ -368,6 +356,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->factory_rpp->station( 'Test FM', array( 'player_page' => $main ) );
 		$this->factory_rpp->station( 'Other FM', array( 'player_page' => $other ) );
 		$this->factory_rpp->program( 'Morning Show' );
+		update_option( 'blogname', 'Rock &amp; Roll Radio' );
 		set_current_screen( 'radplapag_station' );
 
 		radplapag_admin_scripts( 'post.php' );
@@ -376,7 +365,8 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertSame( 1, preg_match( '/^var radplapagAdmin = (.*);$/s', $data, $m ) );
 		$localized = json_decode( $m[1], true );
 
-		$this->assertSame( array( 'programs', 'strings', 'assignedPlayerPages', 'probe' ), array_keys( $localized ) );
+		$this->assertSame( array( 'programs', 'strings', 'assignedPlayerPages', 'seo', 'probe' ), array_keys( $localized ) );
+		$this->assertSame( array( 'siteName' => 'Rock & Roll Radio' ), $localized['seo'] );
 		$this->assertSame( admin_url( 'admin-ajax.php' ), $localized['probe']['ajaxUrl'] );
 		$this->assertSame( 1, wp_verify_nonce( $localized['probe']['nonce'], 'radplapag_probe_stream' ) );
 		$this->assertSame( radplapag_get_station_programs_for_select( 0 ), $localized['programs'] );
@@ -468,6 +458,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertSame( 'Rerun', $strings['strings']['scheduleRerun'] );
 		$this->assertSame( 'Remove', $strings['strings']['remove'] );
 		$this->assertSame( 'Remove Time Slot', $strings['strings']['removeTimeSlot'] );
+		$this->assertSame( 'Listen to %s live', $strings['strings']['seoDefaultDescription'] );
 		$this->assertSame( 'The server answers with HTTP error %d. Check the address.', $strings['strings']['streamHttpError'] );
 	}
 
@@ -528,6 +519,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 			array(
 				array( 'radplapag_station', 'normal', 'default', 'radplapag_station_details', 'Details', 'radplapag_render_station_details_meta_box' ),
 				array( 'radplapag_station', 'normal', 'default', 'radplapag_station_schedule', 'Weekly Schedule', 'radplapag_render_station_schedule_meta_box' ),
+				array( 'radplapag_station', 'normal', 'default', 'radplapag_station_seo', 'SEO', 'radplapag_render_station_seo_meta_box' ),
 				array( 'radplapag_program', 'normal', 'default', 'radplapag_program_details', 'Details', 'radplapag_render_program_meta_boxes' ),
 			),
 			$boxes
@@ -620,7 +612,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<label for="radplapag_station_show_song">Show current song</label>', $html );
 		$this->assertSame(
 			1,
-			preg_match( '#<p class="radplapag-field-wrap" data-field="hide_title">.*?</p>\s*<p class="radplapag-field-wrap" data-field="show_song">.*?</p>\s*<p id="radplapag_station_show_song_description" class="description">[^<]+</p>\s*</div>\s*</div>\s*$#s', $html )
+			preg_match( '#<p class="radplapag-field-wrap" data-field="hide_title">.*?</p>\s*<p class="radplapag-field-wrap" data-field="show_song">.*?</p>\s*<p id="radplapag_station_show_song_description" class="description">[^<]+</p>\s*<p class="radplapag-field-wrap" data-field="show_site_link">#s', $html )
 		);
 	}
 
@@ -631,6 +623,94 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$html = $this->render( 'radplapag_render_station_details_meta_box', $this->factory_rpp->station( 'Test FM', array( 'show_song' => '1' ) ) );
 
 		$this->assertStringContainsString( 'aria-describedby="radplapag_station_show_song_description"  checked=\'checked\'', $html );
+	}
+
+	/**
+	 * The show site link checkbox, with its label and its description, closes the
+	 * Player Display group, after the show song description; unchecked without
+	 * the meta (ADR 0085).
+	 */
+	public function test_details_box_show_site_link_checkbox_last_in_the_group() {
+		$html = $this->render( 'radplapag_render_station_details_meta_box', $this->factory_rpp->station( 'Test FM' ) );
+
+		$this->assertSame( 1, preg_match( '#<input type="checkbox" name="radplapag_station_show_site_link" id="radplapag_station_show_site_link" value="1" aria-describedby="radplapag_station_show_site_link_description"\s*>#', $html ) );
+		$this->assertStringContainsString( '<label for="radplapag_station_show_site_link">Show link to your website</label>', $html );
+		$this->assertSame(
+			1,
+			preg_match( '#<p id="radplapag_station_show_song_description" class="description">[^<]+</p>\s*<p class="radplapag-field-wrap" data-field="show_site_link">\s*<input[^>]*>\s*<label[^>]*>[^<]+</label>\s*</p>\s*<p id="radplapag_station_show_site_link_description" class="description">Shows an arrow at the top of the player that opens your website&\#039;s homepage in a new tab, so the live stream keeps playing\.</p>\s*</div>\s*</div>\s*$#s', $html )
+		);
+	}
+
+	/**
+	 * With the show site link meta, the checkbox is checked.
+	 */
+	public function test_details_box_show_site_link_checkbox_checked_with_the_meta() {
+		$html = $this->render( 'radplapag_render_station_details_meta_box', $this->factory_rpp->station( 'Test FM', array( 'show_site_link' => '1' ) ) );
+
+		$this->assertSame( 1, preg_match( '#id="radplapag_station_show_site_link" value="1" aria-describedby="radplapag_station_show_site_link_description"\s*checked=\'checked\'#', $html ) );
+	}
+
+	// SEO box (ADR 0086).
+
+	/**
+	 * The SEO box prints the title field, then the description, each in its own
+	 * wrap with its label, help and an empty counter, linked by aria-describedby;
+	 * no nonce of its own (the one of Details covers the form).
+	 */
+	public function test_seo_box_fields() {
+		$html = $this->render( 'radplapag_render_station_seo_meta_box', $this->factory_rpp->station( 'Test FM' ) );
+
+		$this->assertStringNotContainsString( 'nonce', $html );
+		$this->assertSame(
+			1,
+			preg_match(
+				'#^\s*<p class="radplapag-field-wrap" data-field="seo_title">\s*'
+				. '<label for="radplapag_station_seo_title"><strong>SEO Title</strong></label><br>\s*'
+				. '<input type="text" name="radplapag_station_seo_title" id="radplapag_station_seo_title" value="" class="large-text radplapag-field-input" placeholder="Test FM" aria-describedby="radplapag_station_seo_title_description radplapag_station_seo_title_count">\s*'
+				. '<span id="radplapag_station_seo_title_description" class="description">[^<]+</span>\s*'
+				. '<span id="radplapag_station_seo_title_count" class="radplapag-seo-count"></span>\s*'
+				. '</p>\s*'
+				. '<p class="radplapag-field-wrap" data-field="seo_description">\s*'
+				. '<label for="radplapag_station_seo_description"><strong>Meta Description</strong></label><br>\s*'
+				. '<textarea name="radplapag_station_seo_description" id="radplapag_station_seo_description" rows="3" class="large-text radplapag-field-textarea" placeholder="Listen to Test FM live" aria-describedby="radplapag_station_seo_description_description radplapag_station_seo_description_count"></textarea>\s*'
+				. '<span id="radplapag_station_seo_description_description" class="description">[^<]+</span>\s*'
+				. '<span id="radplapag_station_seo_description_count" class="radplapag-seo-count"></span>\s*'
+				. '</p>\s*$#',
+				$html
+			)
+		);
+	}
+
+	/**
+	 * The saved SEO fields fill the controls, escaped.
+	 */
+	public function test_seo_box_shows_the_saved_values() {
+		$html = $this->render(
+			'radplapag_render_station_seo_meta_box',
+			$this->factory_rpp->station(
+				'Test FM',
+				array(
+					'seo_title'       => 'Rock & Roll "Live"',
+					'seo_description' => 'News & <music>',
+				)
+			)
+		);
+
+		$this->assertStringContainsString( 'id="radplapag_station_seo_title" value="Rock &amp; Roll &quot;Live&quot;"', $html );
+		$this->assertStringContainsString( '>News &amp;</textarea>', $html );
+	}
+
+	/**
+	 * Without a station title, the placeholders use the site name, decoded once as
+	 * on the player page.
+	 */
+	public function test_seo_box_placeholders_use_the_site_name_without_a_title() {
+		update_option( 'blogname', 'Rock &amp; Roll Radio' );
+
+		$html = $this->render( 'radplapag_render_station_seo_meta_box', $this->factory_rpp->station( '' ) );
+
+		$this->assertStringContainsString( 'placeholder="Rock &amp; Roll Radio" aria-describedby="radplapag_station_seo_title_description', $html );
+		$this->assertStringContainsString( 'placeholder="Listen to Rock &amp; Roll Radio live"', $html );
 	}
 
 	/**
@@ -1198,7 +1278,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Both station boxes inside `<form id="post">`, as on post.php, normalized and
+	 * The three station boxes inside `<form id="post">`, as on post.php, normalized and
 	 * written to tests/fixtures/admin/station-meta-box.html for the admin JS tests.
 	 * IDs are replaced with fixed numbers (listed in the header comment) so the JS
 	 * sees numeric IDs.
@@ -1268,6 +1348,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$form = '<form id="post">' . "\n"
 			. $this->render( 'radplapag_render_station_details_meta_box', $station )
 			. $this->render( 'radplapag_render_station_schedule_meta_box', $station )
+			. $this->render( 'radplapag_render_station_seo_meta_box', $station )
 			. '</form>' . "\n";
 		$form = preg_replace( '/(name="radplapag_station_meta_nonce" value=")[^"]+/', '$1{{NONCE}}', $form );
 

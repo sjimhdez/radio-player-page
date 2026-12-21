@@ -19,16 +19,19 @@ use RuntimeException;
 final class Factory {
 
 	const STATION_META = array(
-		'stream_url'     => 'radplapag_station_stream_url',
-		'player_page'    => 'radplapag_station_player_page',
-		'background_id'  => 'radplapag_station_background_id',
-		'logo_id'        => 'radplapag_station_logo_id',
-		'intro_audio_id' => 'radplapag_station_intro_audio_id',
-		'theme_color'    => 'radplapag_station_theme_color',
-		'visualizer'     => 'radplapag_station_visualizer',
-		'schedule'       => 'radplapag_station_schedule',
-		'hide_title'     => 'radplapag_station_hide_title',
-		'show_song'      => 'radplapag_station_show_song',
+		'stream_url'      => 'radplapag_station_stream_url',
+		'player_page'     => 'radplapag_station_player_page',
+		'background_id'   => 'radplapag_station_background_id',
+		'logo_id'         => 'radplapag_station_logo_id',
+		'intro_audio_id'  => 'radplapag_station_intro_audio_id',
+		'theme_color'     => 'radplapag_station_theme_color',
+		'visualizer'      => 'radplapag_station_visualizer',
+		'schedule'        => 'radplapag_station_schedule',
+		'hide_title'      => 'radplapag_station_hide_title',
+		'show_song'       => 'radplapag_station_show_song',
+		'show_site_link'  => 'radplapag_station_show_site_link',
+		'seo_title'       => 'radplapag_station_seo_title',
+		'seo_description' => 'radplapag_station_seo_description',
 	);
 
 	const PROGRAM_META = array(
@@ -139,10 +142,13 @@ final class Factory {
 	private function post( $type, $title, $status, $menu_order = 0 ) {
 		$id = wp_insert_post(
 			array(
-				'post_type'   => $type,
-				'post_title'  => $title,
-				'post_status' => $status,
-				'menu_order'  => $menu_order,
+				'post_type'     => $type,
+				'post_title'    => $title,
+				'post_status'   => $status,
+				'menu_order'    => $menu_order,
+				// Without a date, core takes the second occurrence of a repeated local
+				// hour and a published post can turn future (K105).
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - 60 ),
 			),
 			true
 		);

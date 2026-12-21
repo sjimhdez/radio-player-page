@@ -34,6 +34,7 @@ final class HooksTest extends WP_UnitTestCase {
 			'radplapag_register_schedule_block'        => array( 10, 1 ),
 			'radplapag_register_programs_list_block'   => array( 10, 1 ),
 			'radplapag_register_now_playing_block'     => array( 10, 1 ),
+			'radplapag_register_player_block'          => array( 10, 1 ),
 			'radplapag_survey_mark_start'              => array( 10, 1 ),
 			'radplapag_run_legacy_migration_if_needed' => array( 100, 1 ),
 		),
@@ -74,6 +75,7 @@ final class HooksTest extends WP_UnitTestCase {
 			'radplapag_enqueue_schedule_block_editor_assets' => array( 10, 1 ),
 			'radplapag_enqueue_programs_list_block_editor_assets' => array( 10, 1 ),
 			'radplapag_enqueue_now_playing_block_editor_assets' => array( 10, 1 ),
+			'radplapag_enqueue_player_block_editor_assets' => array( 10, 1 ),
 		),
 		'upgrader_process_complete'        => array(
 			'radplapag_on_upgrader_process_complete' => array( 10, 2 ),
@@ -195,7 +197,7 @@ final class HooksTest extends WP_UnitTestCase {
 	 */
 	public function test_same_priority_callbacks_run_in_registration_order() {
 		$order = array(
-			array( 'init', 10, array( 'radplapag_register_station_post_type', 'radplapag_register_program_post_type', 'radplapag_register_schedule_block', 'radplapag_register_programs_list_block', 'radplapag_register_now_playing_block', 'radplapag_survey_mark_start' ) ),
+			array( 'init', 10, array( 'radplapag_register_station_post_type', 'radplapag_register_program_post_type', 'radplapag_register_schedule_block', 'radplapag_register_programs_list_block', 'radplapag_register_now_playing_block', 'radplapag_register_player_block', 'radplapag_survey_mark_start' ) ),
 			array( 'init', 20, array( 'radplapag_register_station_meta', 'radplapag_register_program_meta' ) ),
 			array( 'admin_notices', 10, array( 'radplapag_station_schedule_errors_notice', 'radplapag_migration_admin_notices', 'radplapag_survey_admin_notice' ) ),
 			array( 'admin_enqueue_scripts', 10, array( 'radplapag_station_edit_scripts', 'radplapag_program_edit_scripts', 'radplapag_admin_scripts', 'radplapag_survey_enqueue_scripts' ) ),

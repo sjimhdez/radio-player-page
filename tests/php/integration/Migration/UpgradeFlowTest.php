@@ -1088,7 +1088,7 @@ final class UpgradeFlowTest extends WP_UnitTestCase {
 		$schedule = json_decode( (string) get_post_meta( $station->ID, 'radplapag_station_schedule', true ), true );
 		$this->assertSame( array( 'monday' ), array_keys( $schedule ) );
 		$this->assertSame( array( '23:00', '02:00' ), array( $schedule['monday'][0]['start'], $schedule['monday'][0]['end'] ) );
-		$this->assertStringContainsString( '<li>One: Tuesday 01:00–03:00, &quot;Early&quot;</li>', $this->notices() );
+		$this->assertStringContainsString( '<li>One: Tuesday 01:00–03:00, “Early”</li>', $this->notices() );
 	}
 
 	/**
@@ -1811,7 +1811,7 @@ final class UpgradeFlowTest extends WP_UnitTestCase {
 		$this->assertSame(
 			'<div class="notice notice-success is-dismissible"><p>Radio Player Page: 2 radio stations and their radio shows were migrated from the previous storage format to the new editor. The old settings entry was removed.</p>'
 			. '<p>These time slots were dropped because they overlap an earlier time slot or are not valid. Add them again in their radio station if you need them:</p>'
-			. '<ul><li>One &lt;b&gt;FM&lt;/b&gt;: Tuesday 01:00–03:00, &quot;Early&quot;</li><li>Two: Sunday 7:00–25:00, &quot;Late &amp; &quot;Loud&quot;&quot;</li></ul></div>',
+			. '<ul><li>One &lt;b&gt;FM&lt;/b&gt;: Tuesday 01:00–03:00, “Early”</li><li>Two: Sunday 7:00–25:00, “Late &amp; &quot;Loud&quot;”</li></ul></div>',
 			$this->notices()
 		);
 		$this->assertFalse( get_transient( 'radplapag_migration_success_notice' ) );
@@ -1858,7 +1858,7 @@ final class UpgradeFlowTest extends WP_UnitTestCase {
 		);
 
 		$this->assertStringContainsString(
-			'<p>This time slot was dropped because it overlaps an earlier time slot or is not valid. Add it again in its radio station if you need it:</p><ul><li>One: Monday 07:00–09:00, &quot;Morning&quot;</li></ul>',
+			'<p>This time slot was dropped because it overlaps an earlier time slot or is not valid. Add it again in its radio station if you need it:</p><ul><li>One: Monday 07:00–09:00, “Morning”</li></ul>',
 			$this->notices()
 		);
 	}

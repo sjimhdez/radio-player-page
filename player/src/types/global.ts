@@ -54,6 +54,8 @@ export interface PluginConfig {
   hideTitle?: boolean
   /** Whether the player shows the current song from the stream server (optional; ADR 0068) */
   showSong?: boolean
+  /** The link to the site home page, or null without it (optional; ADR 0085) */
+  siteLink?: SiteLink | null
   /** Background image URL (optional) */
   backgroundImage?: string | null
   /** Logo image URL (optional) */
@@ -78,12 +80,20 @@ export interface AdminDiagnostics {
   editUrl: string
 }
 
+/** The link to the site home page that the player shows (ADR 0085) */
+export interface SiteLink {
+  /** Home page of the site, http(s) */
+  url: string
+}
+
 /** Full config returned by useConfig(): config + programs + schedule (relational) */
 export interface ResolvedConfig extends PluginConfig {
   /** Only true when RADPLAPAG_CONFIG.hideTitle is exactly true */
   hideTitle: boolean
   /** Only true when RADPLAPAG_CONFIG.showSong is exactly true */
   showSong: boolean
+  /** Only with an http(s) url; null otherwise */
+  siteLink: SiteLink | null
   /** Site IANA time zone, only when Intl accepts it */
   timezone?: string
   /** Only with an http(s) editUrl; null otherwise */

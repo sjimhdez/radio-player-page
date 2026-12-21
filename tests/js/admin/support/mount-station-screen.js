@@ -71,8 +71,9 @@ export function adminData( overrides = {} ) {
 
 /**
  * Mounts the station meta box, sets `window.radplapagAdmin` and runs
- * `admin/js/schedule-rules.js`, `admin/js/stream-rules.js` and
- * `admin/js/station-admin.js` on it, as the edit screen does.
+ * `admin/js/schedule-rules.js`, `admin/js/stream-rules.js`,
+ * `admin/js/seo-rules.js` and `admin/js/station-admin.js` on it, as the edit
+ * screen does.
  *
  * @param {Object|null} admin `window.radplapagAdmin`; `null` leaves it unset.
  * @return {Promise<Object>} Helpers bound to the mounted screen.
@@ -94,10 +95,12 @@ export async function mountStationScreen( admin = adminData() ) {
 		window.radplapagAdmin = admin;
 	}
 	vi.resetModules();
-	// The edit screen loads the rules first (`radplapag-schedule-rules` and
-	// `radplapag-stream-rules` are dependencies of `radplapag-station-admin`).
+	// The edit screen loads the rules first (`radplapag-schedule-rules`,
+	// `radplapag-stream-rules` and `radplapag-seo-rules` are dependencies of
+	// `radplapag-station-admin`).
 	await import( '../../../../admin/js/schedule-rules.js' );
 	await import( '../../../../admin/js/stream-rules.js' );
+	await import( '../../../../admin/js/seo-rules.js' );
 	await import( '../../../../admin/js/station-admin.js' );
 
 	const form = document.getElementById( 'post' );

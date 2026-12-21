@@ -1,6 +1,6 @@
 # Radio Player Page
 
-[![Version](https://img.shields.io/badge/version-3.7.0-blue.svg)](https://wordpress.org/plugins/radio-player-page/)
+[![Version](https://img.shields.io/badge/version-3.8.0-blue.svg)](https://wordpress.org/plugins/radio-player-page/)
 [![WordPress Plugin](https://img.shields.io/wordpress/plugin/v/radio-player-page.svg)](https://wordpress.org/plugins/radio-player-page/)
 [![WordPress](https://img.shields.io/badge/WordPress-6.6%2B-blue)](https://wordpress.org/plugins/radio-player-page/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue)](https://www.php.net/)
@@ -123,13 +123,14 @@ Smaller conveniences that round out the listener and admin experience:
 
 ## WordPress Blocks
 
-Three WordPress blocks let you surface schedule, radio show, and on-air information inside regular WordPress content, using the Block Editor:
+Four WordPress blocks let you surface schedule, radio show, and on-air information, and play the live stream, inside regular WordPress content, using the Block Editor:
 
 - **Radio Schedule block** (`radplapag/schedule`) – Displays the complete weekly schedule for a selected radio station, with configurable day ordering and optional descriptions.
 - **Radio Shows List block** (`radplapag/programs-list`) – Displays all radio shows for a selected station, including featured images, descriptions, and broadcast times.
 - **Now Playing block** (`radplapag/now-playing`) – Displays the radio show currently on air for a selected station, plus the next show if it starts within 10 minutes. Renders empty on the front end when nothing is on air.
+- **Radio Player block** (`radplapag/player`) – A card with a station's image, name, the radio show on air and a Play/Pause button for its live stream, plus a link to its player page (spec 0036, in progress).
 
-All three blocks read live from the same radio station and radio show data used by the player pages, so there is nothing to keep in sync manually.
+All four blocks read live from the same radio station and radio show data used by the player pages, so there is nothing to keep in sync manually.
 
 ---
 
@@ -241,7 +242,8 @@ radio-player-page/
 ├── blocks/                        # Each block is an independent npm project
 │   ├── schedule/                  # Radio Schedule block (block.json, render.php, src/ → build/)
 │   ├── programs-list/             # Radio Shows List block (block.json, render.php, src/ → build/)
-│   └── now-playing/               # Now Playing block (block.json, render.php, src/ → build/)
+│   ├── now-playing/               # Now Playing block (block.json, render.php, src/ → build/)
+│   └── player/                    # Radio Player block (block.json, render.php, src/ → build/)
 ├── player/                        # React frontend (independent npm project)
 │   ├── src/
 │   │   ├── core/                  # Framework-free core: audio, config, schedule, clock, sleep, media session, i18n

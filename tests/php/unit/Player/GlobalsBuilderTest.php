@@ -107,6 +107,7 @@ final class GlobalsBuilderTest extends TestCase {
 				'siteTitle'       => 'Radio One',
 				'hideTitle'       => false,
 				'showSong'        => false,
+				'siteLink'        => null,
 				'backgroundImage' => 'https://example.com/bg.jpg',
 				'logoImage'       => 'https://example.com/logo.png',
 				'introAudioUrl'   => 'https://example.com/intro.mp3',
@@ -188,6 +189,49 @@ final class GlobalsBuilderTest extends TestCase {
 
 		unset( $station['show_song'] );
 		$this->assertFalse( self::config( $station )['showSong'] );
+	}
+
+	/**
+	 * Config for a station with the home URL given, as the clean page does.
+	 *
+	 * @param array<string, mixed> $station Station row.
+	 * @return array<string, mixed>
+	 */
+	private static function config_with_home( array $station ): array {
+		return Globals_Builder::config( $station, array(), 'My Site', self::now( 'UTC' ), self::sanitize_key(), null, 'https://example.com/' );
+	}
+
+	/**
+	 * siteLink is the home URL alone with a truthy show_site_link (ADR 0085).
+	 */
+	public function test_site_link_when_checked() {
+		$station                   = self::station();
+		$station['show_site_link'] = true;
+
+		$this->assertSame( array( 'url' => 'https://example.com/' ), self::config_with_home( $station )['siteLink'] );
+	}
+
+	/**
+	 * siteLink is null when show_site_link is false or missing.
+	 */
+	public function test_site_link_when_unchecked_or_missing() {
+		$station = self::station();
+
+		$station['show_site_link'] = false;
+		$this->assertNull( self::config_with_home( $station )['siteLink'] );
+
+		unset( $station['show_site_link'] );
+		$this->assertNull( self::config_with_home( $station )['siteLink'] );
+	}
+
+	/**
+	 * siteLink is null without a home URL, even with show_site_link.
+	 */
+	public function test_site_link_without_the_home_url() {
+		$station                   = self::station();
+		$station['show_site_link'] = true;
+
+		$this->assertNull( self::config( $station )['siteLink'] );
 	}
 
 	/**

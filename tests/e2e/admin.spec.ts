@@ -314,9 +314,9 @@ test.describe( 'admin: create and save', () => {
 			heading.y + heading.height - 1
 		);
 
-		// The heading names the group of both checkboxes (ADR 0073).
+		// The heading names the group of the checkboxes (ADR 0073, 0085).
 		const group = page.getByRole( 'group', { name: 'Player Display' } );
-		await expect( group.getByRole( 'checkbox' ) ).toHaveCount( 2 );
+		await expect( group.getByRole( 'checkbox' ) ).toHaveCount( 3 );
 		await expect(
 			group.getByRole( 'checkbox', {
 				name: 'Hide station name in the player',
@@ -387,6 +387,136 @@ test.describe( 'admin: create and save', () => {
 		await save();
 		await expect( checkbox ).not.toBeChecked();
 		expect( showSongRows() ).toBe( '0' );
+	} );
+
+	test( 'the show site link checkbox sits below the show song description and keeps its state after saving (ADR 0085)', async ( {
+		page,
+		browserName,
+	} ) => {
+		const siteLinkRows = () =>
+			wpCli(
+				'post',
+				'meta',
+				'list',
+				stationId,
+				'--keys=radplapag_station_show_site_link',
+				'--format=count'
+			);
+		const save = async () => {
+			await page.locator( '#publish' ).click();
+			await page.waitForURL( /post\.php\?post=\d+&action=edit/ );
+		};
+
+		await page.goto( `/wp-admin/post.php?post=${ stationId }&action=edit` );
+		const checkbox = page
+			.getByRole( 'group', { name: 'Player Display' } )
+			.getByRole( 'checkbox', { name: 'Show link to your website' } );
+		await expect( checkbox ).not.toBeChecked();
+		await expect( checkbox ).toHaveAccessibleDescription(
+			/opens your website's homepage in a new tab/
+		);
+
+		// Below the show song description, aligned with the other checkboxes.
+		const showSong = await boxOf( page, '[data-field="show_song"]' );
+		const description = await boxOf(
+			page,
+			'#radplapag_station_show_song_description'
+		);
+		const siteLink = await boxOf( page, '[data-field="show_site_link"]' );
+		expect( Math.abs( siteLink.x - showSong.x ) ).toBeLessThanOrEqual( 1 );
+		expect( siteLink.y ).toBeGreaterThanOrEqual(
+			description.y + description.height - 1
+		);
+
+		// WebKit only tabs to checkboxes with Alt (Safari default).
+		const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+		await page.locator( '#radplapag_station_show_song' ).focus();
+		await page.keyboard.press( tab );
+		await expect( checkbox ).toBeFocused();
+
+		await checkbox.check();
+		await save();
+		await expect( checkbox ).toBeChecked();
+		expect( meta( stationId, 'radplapag_station_show_site_link' ) ).toBe(
+			'1'
+		);
+
+		await checkbox.uncheck();
+		await save();
+		await expect( checkbox ).not.toBeChecked();
+		expect( siteLinkRows() ).toBe( '0' );
+	} );
+
+	test( 'the SEO fields keep their values after saving, count while typing and, emptied, leave no rows (ADR 0086)', async ( {
+		page,
+	} ) => {
+		const seoRows = () =>
+			wpCli(
+				'post',
+				'meta',
+				'list',
+				stationId,
+				'--keys=radplapag_station_seo_title,radplapag_station_seo_description',
+				'--format=count'
+			);
+		const save = async () => {
+			await page.locator( '#publish' ).click();
+			await page.waitForURL( /post\.php\?post=\d+&action=edit/ );
+		};
+		const head = async () => {
+			const response = await page.request.get(
+				wpCli( 'post', 'url', pageId )
+			);
+			const html = await response.text();
+			return html.slice( 0, html.indexOf( '</head>' ) );
+		};
+
+		await page.goto( `/wp-admin/post.php?post=${ stationId }&action=edit` );
+		const title = page.getByRole( 'textbox', { name: 'SEO Title' } );
+		const description = page.getByRole( 'textbox', {
+			name: 'Meta Description',
+		} );
+		const titleCount = page.locator( '#radplapag_station_seo_title_count' );
+		await expect( title ).toHaveAttribute( 'placeholder', STATION_TITLE );
+		await expect( description ).toHaveAttribute(
+			'placeholder',
+			`Listen to ${ STATION_TITLE } live`
+		);
+		await expect( titleCount ).toHaveText( 'Character count: 0' );
+
+		// The counter changes while typing and warns past 60, without blocking.
+		await title.fill( 'x'.repeat( 61 ) );
+		await expect( titleCount ).toHaveText(
+			'Character count: 61. Longer text may be cut off in search results.'
+		);
+		await expect( title ).toHaveAccessibleDescription(
+			/Longer text may be cut off in search results\./
+		);
+		await title.fill( 'Admin SEO & "Title"' );
+		await expect( titleCount ).toHaveText( 'Character count: 19' );
+		await description.fill( 'Admin SEO description.' );
+		await save();
+
+		await expect( title ).toHaveValue( 'Admin SEO & "Title"' );
+		await expect( description ).toHaveValue( 'Admin SEO description.' );
+		expect( meta( stationId, 'radplapag_station_seo_title' ) ).toBe(
+			'Admin SEO & "Title"'
+		);
+		expect( await head() ).toContain(
+			'<title>Admin SEO &amp; &quot;Title&quot;</title>'
+		);
+		expect( await head() ).toContain(
+			'<meta name="description" content="Admin SEO description.">'
+		);
+
+		await title.fill( '' );
+		await description.fill( '' );
+		await save();
+		expect( seoRows() ).toBe( '0' );
+		expect( await head() ).toContain( `<title>${ STATION_TITLE }</title>` );
+		expect( await head() ).toContain(
+			`<meta name="description" content="Listen to ${ STATION_TITLE } live">`
+		);
 	} );
 } );
 
@@ -728,7 +858,7 @@ test.describe( 'admin: validation and notices', () => {
 			const notices = await save( page );
 
 			await expect( notices ).toHaveText( [
-				`The Weekly Schedule was not saved: Radio show "${ VALIDATION.program }" on Monday: Time slot overlaps with "${ VALIDATION.program }".`,
+				`The Weekly Schedule was not saved: Radio show “${ VALIDATION.program }” on Monday: Time slot overlaps with “${ VALIDATION.program }”.`,
 			] );
 			expect( schedule() ).toEqual( savedSchedule );
 		} );
@@ -754,7 +884,7 @@ test.describe( 'admin: validation and notices', () => {
 
 			await expect( notices ).toHaveText( [
 				'The Weekly Schedule was not saved: Radio show on Monday: All fields (radio show, start time, end time) are required. ' +
-					`Radio show "${ VALIDATION.program }" on Monday: Time slot overlaps with "${ VALIDATION.program }".`,
+					`Radio show “${ VALIDATION.program }” on Monday: Time slot overlaps with “${ VALIDATION.program }”.`,
 			] );
 			expect( schedule() ).toEqual( savedSchedule );
 		} );

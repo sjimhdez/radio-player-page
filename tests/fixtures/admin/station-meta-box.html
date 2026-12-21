@@ -107,6 +107,11 @@
 				<label for="radplapag_station_show_song">Show current song</label>
 			</p>
 			<p id="radplapag_station_show_song_description" class="description">Shows the song that is playing below the station name, if your streaming server provides it (Icecast, some hosting providers, or HLS streams with ID3 tags). On some servers, each song lookup counts as one more listener.</p>
+			<p class="radplapag-field-wrap" data-field="show_site_link">
+				<input type="checkbox" name="radplapag_station_show_site_link" id="radplapag_station_show_site_link" value="1" aria-describedby="radplapag_station_show_site_link_description" >
+				<label for="radplapag_station_show_site_link">Show link to your website</label>
+			</p>
+			<p id="radplapag_station_show_site_link_description" class="description">Shows an arrow at the top of the player that opens your website&#039;s homepage in a new tab, so the live stream keeps playing.</p>
 		</div>
 	</div>
 		<div id="radplapag-station-cpt-container">
@@ -225,4 +230,16 @@
 				</fieldset>
 					</div>
 	</div>
+		<p class="radplapag-field-wrap" data-field="seo_title">
+		<label for="radplapag_station_seo_title"><strong>SEO Title</strong></label><br>
+		<input type="text" name="radplapag_station_seo_title" id="radplapag_station_seo_title" value="" class="large-text radplapag-field-input" placeholder="Test FM" aria-describedby="radplapag_station_seo_title_description radplapag_station_seo_title_count">
+		<span id="radplapag_station_seo_title_description" class="description">Shown in search results, browser tabs, and social media previews. Leave empty to use the station name, or the site title if the station has no name.</span>
+		<span id="radplapag_station_seo_title_count" class="radplapag-seo-count"></span>
+	</p>
+	<p class="radplapag-field-wrap" data-field="seo_description">
+		<label for="radplapag_station_seo_description"><strong>Meta Description</strong></label><br>
+		<textarea name="radplapag_station_seo_description" id="radplapag_station_seo_description" rows="3" class="large-text radplapag-field-textarea" placeholder="Listen to Test FM live" aria-describedby="radplapag_station_seo_description_description radplapag_station_seo_description_count"></textarea>
+		<span id="radplapag_station_seo_description_description" class="description">Shown below the title in search results and social media previews. Leave empty to use the default text shown in the field.</span>
+		<span id="radplapag_station_seo_description_count" class="radplapag-seo-count"></span>
+	</p>
 	</form>

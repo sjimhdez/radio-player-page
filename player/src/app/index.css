@@ -53,8 +53,10 @@ button {
 button:hover {
   border-color: #646cff;
 }
-/* Keyboard only: with disableRipple in the theme, this is the only focus indicator (K133) */
-button:focus-visible {
+/* Keyboard only: with disableRipple in the theme, this is the only focus indicator,
+   also for the ButtonBase rendered as a link (K133, ADR 0085) */
+button:focus-visible,
+a.MuiButtonBase-root:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
