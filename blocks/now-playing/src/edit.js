@@ -5,10 +5,13 @@ import {
 	PanelBody,
 	ToggleControl,
 } from '@wordpress/components';
+import { useRef } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import ServerSideRender from '@wordpress/server-side-render';
 
+import ColorPanel from './color-panel';
 import metadata from '../block.json';
+import './editor.scss';
 
 const blockName = metadata.name;
 
@@ -37,11 +40,14 @@ function stationLabel( station, index ) {
  * @param {Object}                    props               Block props.
  * @param {Object}                    props.attributes    Block attributes.
  * @param {( attrs: Object ) => void} props.setAttributes Updates block attributes.
+ * @param {string}                    props.clientId      Block client ID.
  * @return {Element} Element to render.
  */
-export default function Edit( { attributes, setAttributes } ) {
-	const { stationId, stationIndex, showLogo, headingLevel } = attributes;
-	const blockProps = useBlockProps();
+export default function Edit( { attributes, setAttributes, clientId } ) {
+	const { stationId, stationIndex, showLogo, headingLevel, onAirColor } =
+		attributes;
+	const blockRef = useRef();
+	const blockProps = useBlockProps( { ref: blockRef } );
 	const stations = window.radplapagNowPlayingBlock?.stations || [];
 	// The station the front end shows: by ID, or by position without one.
 	const resolvedIndex =
@@ -150,14 +156,22 @@ export default function Edit( { attributes, setAttributes } ) {
 					/>
 				</PanelBody>
 			</InspectorControls>
+			<ColorPanel
+				onAirColor={ onAirColor }
+				setAttributes={ setAttributes }
+				clientId={ clientId }
+				blockRef={ blockRef }
+			/>
 			<div { ...blockProps }>
 				<ServerSideRender
 					block={ blockName }
+					className="wp-block-radplapag-now-playing__preview"
 					attributes={ {
 						stationId,
 						stationIndex,
 						showLogo: showLogoValue,
 						headingLevel: headingLevelValue,
+						onAirColor,
 					} }
 				/>
 			</div>

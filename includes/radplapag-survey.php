@@ -77,7 +77,7 @@ function radplapag_survey_enqueue_scripts( $hook_suffix ): void { // phpcs:ignor
 		'radplapag-survey-notice',
 		plugins_url( 'admin/js/survey-notice.js', RADPLAPAG_PLUGIN_FILE ),
 		array(),
-		'3.8.0',
+		'3.9.0',
 		true
 	);
 }

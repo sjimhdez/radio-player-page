@@ -35,30 +35,33 @@ function contrast( a, b ) {
 	return ( hi + 0.05 ) / ( lo + 0.05 );
 }
 
-const style = readFileSync(
-	join( ROOT, 'blocks/player/src/style.scss' ),
-	'utf8'
-);
+/**
+ * The icon of the Play button on an accent: black or white, whichever
+ * contrasts more, black on a tie (Theme_Colors::icon_for(), ADR 0114).
+ *
+ * @param {string} accent Six-digit hex accent.
+ * @return {string} '#000000' or '#ffffff'.
+ */
+function iconFor( accent ) {
+	return contrast( accent, '#000000' ) >= contrast( accent, '#ffffff' )
+		? '#000000'
+		: '#ffffff';
+}
+
 const php = readFileSync(
 	join( ROOT, 'includes/src/player/class-theme-colors.php' ),
 	'utf8'
 );
-const background = style.match(
-	/^\$radplapag-player-background:\s*(#[0-9A-Fa-f]{6});/m
-)?.[ 1 ];
 const accents = [
 	...php
 		.match( /const ACCENTS = array\(([\s\S]*?)\);/ )[ 1 ]
 		.matchAll( /'(\w+)'\s*=>\s*'(#[0-9A-Fa-f]{6})'/g ),
 ].map( ( [ , name, hex ] ) => [ name, hex ] );
 
-// The Play button is the accent on the card background: a non-text contrast
-// of at least 3:1 (WCAG 1.4.11) for every color scheme (ADR 0096).
+// The card takes the colors of the theme, so the accent has no fixed background
+// to check against; the icon on it does (WCAG 1.4.11, ADR 0114). Small text
+// contrast (4.5:1) is asked for, as the icon is the only sign of the state.
 describe( 'contrast of the player block button', () => {
-	it( 'reads the default background of the card', () => {
-		expect( background ).toMatch( /^#[0-9A-Fa-f]{6}$/ );
-	} );
-
 	it( 'reads the eight accents', () => {
 		expect( accents ).toHaveLength( 8 );
 	} );
@@ -67,28 +70,12 @@ describe( 'contrast of the player block button', () => {
 		expect( contrast( '#FFFFFF', '#000000' ) ).toBeCloseTo( 21, 5 );
 	} );
 
-	it.each( accents )( 'gives %s (%s) at least 3:1', ( name, hex ) => {
-		expect( contrast( hex, background ) ).toBeGreaterThanOrEqual( 3 );
-	} );
-} );
-
-const variable = ( name ) =>
-	style.match(
-		new RegExp( `^\\$${ name }:\\s*(#[0-9A-Fa-f]{3,6});`, 'm' )
-	)?.[ 1 ];
-const onAir = variable( 'radplapag-player-on-air' );
-const text = variable( 'radplapag-player-text' );
-
-// The «On Air» chip is text in the red of the player chip, and the link icon takes
-// the text color of the card (ADR 0099).
-describe( 'contrast of the player block card design', () => {
-	it( 'gives the On Air chip at least 4.5:1', () => {
-		expect( onAir ).toMatch( /^#[0-9A-Fa-f]{6}$/ );
-		expect( contrast( onAir, background ) ).toBeGreaterThanOrEqual( 4.5 );
-	} );
-
-	it( 'gives the link icon at least 3:1', () => {
-		const hex = text.length === 4 ? text.replace( /(\w)/g, '$1$1' ) : text;
-		expect( contrast( hex, background ) ).toBeGreaterThanOrEqual( 3 );
-	} );
+	it.each( accents )(
+		'gives the icon on %s (%s) at least 4.5:1',
+		( name, hex ) => {
+			expect( contrast( hex, iconFor( hex ) ) ).toBeGreaterThanOrEqual(
+				4.5
+			);
+		}
+	);
 } );

@@ -1181,3 +1181,164 @@ test.describe( 'admin: station meta box layout', () => {
 		).toBeLessThanOrEqual( 1 );
 	} );
 } );
+
+/**
+ * Opens the edit screen of the seeded station with a welcome audio.
+ *
+ * @param page Admin page.
+ */
+async function openIntroStation( page: Page ) {
+	await page.goto(
+		`/wp-admin/post.php?post=${ seededId( 'station-intro' ) }&action=edit`
+	);
+	await expect( page.locator( '#radplapag_station_details' ) ).toBeVisible();
+}
+
+/**
+ * Whether the audio of the welcome audio preview is paused.
+ *
+ * @param page Admin page.
+ */
+function previewPaused( page: Page ) {
+	return page
+		.locator( '.radplapag-station-audio-preview audio' )
+		.evaluate( ( audio: HTMLAudioElement ) => audio.paused );
+}
+
+// Spec 0037 (ADR 0100): the welcome audio preview is a core MediaElement
+// player.
+test.describe( 'admin: welcome audio preview', () => {
+	test.use( { storageState: ADMIN_STATE } );
+
+	test( 'is a MediaElement player on load', async ( { page } ) => {
+		await openIntroStation( page );
+
+		const preview = page.locator( '.radplapag-station-audio-preview' );
+		await expect( preview.locator( '.mejs-container' ) ).toHaveCount( 1 );
+		await expect(
+			preview.locator( '.mejs-playpause-button button' )
+		).toBeVisible();
+	} );
+
+	test( 'leaves room between the player and the buttons (A10)', async ( {
+		page,
+	} ) => {
+		await openIntroStation( page );
+
+		const player = await boxOf(
+			page,
+			'.radplapag-station-audio-preview .mejs-container'
+		);
+		const button = await boxOf( page, '.radplapag-station-audio-select' );
+		expect( button.y ).toBeGreaterThanOrEqual(
+			player.y + player.height + 12 - 1
+		);
+	} );
+
+	test( 'plays and pauses with the keyboard, without submitting the form', async ( {
+		page,
+	} ) => {
+		await openIntroStation( page );
+		const url = page.url();
+		const play = page.locator(
+			'.radplapag-station-audio-preview .mejs-playpause-button button'
+		);
+		await expect( play ).toBeVisible();
+
+		// Back from Select Audio to the play button, through the controls.
+		await page.locator( '.radplapag-station-audio-select' ).focus();
+		for ( let i = 0; i < 10; i++ ) {
+			if (
+				await play.evaluate(
+					( el ) => el === el.ownerDocument.activeElement
+				)
+			) {
+				break;
+			}
+			await page.keyboard.press( 'Shift+Tab' );
+		}
+		await expect( play ).toBeFocused();
+
+		await page.keyboard.press( 'Space' );
+		await expect.poll( () => previewPaused( page ) ).toBe( false );
+		await expect
+			.poll( () =>
+				page
+					.locator( '.radplapag-station-audio-preview audio' )
+					.evaluate(
+						( audio: HTMLAudioElement ) => audio.currentTime
+					)
+			)
+			.toBeGreaterThan( 0 );
+
+		await page.keyboard.press( 'Space' );
+		await expect.poll( () => previewPaused( page ) ).toBe( true );
+		expect( page.url() ).toBe( url );
+	} );
+
+	test( 'is repainted after a click in the image frame destroys it', async ( {
+		page,
+	} ) => {
+		await openIntroStation( page );
+		const preview = page.locator( '.radplapag-station-audio-preview' );
+		await expect( preview.locator( '.mejs-container' ) ).toHaveCount( 1 );
+
+		await page.locator( '.radplapag-program-logo-select' ).first().click();
+		const modal = page.locator( '.media-modal:visible' );
+		await modal.locator( '.attachment' ).first().click();
+		// Attachment details remove every MediaElement player of the page.
+		await expect( preview.locator( '.mejs-container' ) ).toHaveCount( 0 );
+		await modal.locator( '.media-modal-close' ).click();
+
+		await expect( preview.locator( '.mejs-container' ) ).toHaveCount( 1 );
+		await preview.locator( '.mejs-playpause-button button' ).click();
+		await expect.poll( () => previewPaused( page ) ).toBe( false );
+	} );
+
+	test( 'Remove Audio leaves the preview empty, without a player', async ( {
+		page,
+	} ) => {
+		await openIntroStation( page );
+		const preview = page.locator( '.radplapag-station-audio-preview' );
+		await expect( preview.locator( '.mejs-container' ) ).toHaveCount( 1 );
+
+		await page.locator( '.radplapag-station-audio-remove' ).click();
+
+		await expect( preview ).toBeEmpty();
+		await expect( page.locator( '.mejs-container' ) ).toHaveCount( 0 );
+		expect(
+			await page.evaluate(
+				() =>
+					Object.keys(
+						( window as unknown as { mejs: { players: object } } )
+							.mejs.players
+					).length
+			)
+		).toBe( 0 );
+	} );
+} );
+
+// Spec 0046 (ADR 0115): What's New, the third submenu under RPP.
+test.describe( "admin: What's New", () => {
+	test.use( { storageState: ADMIN_STATE } );
+
+	test( "opens What's New from the RPP menu, with the two versions", async ( {
+		page,
+	} ) => {
+		await page.goto( '/wp-admin/' );
+		const menu = page.locator( '#toplevel_page_radplapag' );
+		await menu.locator( 'a.menu-top' ).click();
+		await menu.getByRole( 'link', { name: 'What’s New' } ).click();
+
+		await expect( page ).toHaveURL(
+			/admin\.php\?page=radplapag-whats-new$/
+		);
+		await expect(
+			page.getByRole( 'heading', { level: 1, name: 'What’s New' } )
+		).toBeVisible();
+		await expect( page.locator( '.wrap section h2' ) ).toHaveText( [
+			/3\.9/,
+			/3\.8/,
+		] );
+	} );
+} );

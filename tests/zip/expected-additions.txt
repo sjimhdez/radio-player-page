@@ -2,19 +2,12 @@
 # One path per line, relative to the plugin root (e.g. includes/src/class-autoloader.php).
 # Every new file under includes/src/ goes here in the same commit. The release
 # that moves REFERENCE_TAG empties this list.
-player/dist/radio-player-page-{VERSION}-licenses.md
-includes/src/player/class-head-meta.php
-admin/js/seo-rules.js
-includes/src/player/class-theme-colors.php
-blocks/player/block.json
-blocks/player/render.php
-blocks/player/build/index.asset.php
-blocks/player/build/index.js
-blocks/player/build/licenses.md
-blocks/player/build/style-index.css
-blocks/player/build/style-index-rtl.css
-blocks/player/build/view.asset.php
-blocks/player/build/view.js
-blocks/player/build/chunks/dash.js
-blocks/player/build/chunks/hls.js
-includes/src/wp/class-player-block.php
+blocks/now-playing/build/index.css
+blocks/now-playing/build/index-rtl.css
+blocks/now-playing/build/style-index.css
+blocks/now-playing/build/style-index-rtl.css
+blocks/schedule/build/style-index.css
+blocks/schedule/build/style-index-rtl.css
+blocks/programs-list/build/style-index.css
+blocks/programs-list/build/style-index-rtl.css
+admin/whats-new.php

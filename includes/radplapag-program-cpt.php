@@ -357,7 +357,7 @@ function radplapag_program_edit_scripts() {
 		'radplapag-program-admin',
 		$admin_url . 'js/program-admin.js',
 		array( 'jquery', 'media-editor' ),
-		'3.8.0',
+		'3.9.0',
 		true
 	);
 }

@@ -55,6 +55,11 @@ final class PublicApiTest extends WP_UnitTestCase {
 			'radplapag_menu_redirect_to_stations'    => '()',
 			'radplapag_ajax_probe_stream'            => '()',
 		),
+		'admin/whats-new.php'                        => array(
+			'radplapag_add_whats_new_page'    => '(): void',
+			'radplapag_render_whats_new_page' => '(): void',
+			'radplapag_get_whats_new'         => '(): array',
+		),
 		'includes/radplapag-survey.php'              => array(
 			'radplapag_survey_mark_start'      => '(): void',
 			'radplapag_survey_admin_notice'    => '(): void',

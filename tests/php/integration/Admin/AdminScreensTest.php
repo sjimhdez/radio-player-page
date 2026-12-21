@@ -196,6 +196,24 @@ final class AdminScreensTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * What's New is the third submenu under RPP, after Stations and Programs, for
+	 * manage_options (ADR 0115).
+	 */
+	public function test_whats_new_submenu_is_third() {
+		radplapag_admin_menu();
+		_add_post_type_submenus();
+		radplapag_add_whats_new_page();
+		radplapag_remove_duplicate_rpp_submenu();
+
+		$this->assertSame(
+			array( 'edit.php?post_type=radplapag_station', 'edit.php?post_type=radplapag_program', 'radplapag-whats-new' ),
+			array_values( wp_list_pluck( $GLOBALS['submenu']['radplapag'], 2 ) )
+		);
+		$item = end( $GLOBALS['submenu']['radplapag'] );
+		$this->assertSame( 'manage_options', $item[1] );
+	}
+
+	/**
 	 * Opening admin.php?page=radplapag redirects to the stations list.
 	 */
 	public function test_menu_page_redirects_to_the_stations_list() {
@@ -250,13 +268,14 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertFalse( wp_style_is( 'radplapag-admin', 'enqueued' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-station-admin', 'enqueued' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-program-admin', 'enqueued' ) );
+		$this->assertFalse( wp_style_is( 'wp-mediaelement', 'enqueued' ) );
 		$this->assertSame( $media, did_action( 'wp_enqueue_media' ) );
 	}
 
 	/**
 	 * On the station screen: the CSS, media, station-admin.js (after the schedule
-	 * rules) and program-admin.js (for the logo and background pickers), all in
-	 * the footer.
+	 * rules) and program-admin.js (for the logo and background pickers, and the
+	 * welcome audio preview with core MediaElement), all in the footer.
 	 */
 	public function test_admin_scripts_on_the_station_screen() {
 		set_current_screen( 'radplapag_station' );
@@ -273,7 +292,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 
 		foreach ( array(
 			'radplapag-station-admin' => array( 'station-admin.js', array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules', 'radplapag-seo-rules' ) ),
-			'radplapag-program-admin' => array( 'program-admin.js', array( 'jquery', 'media-editor' ) ),
+			'radplapag-program-admin' => array( 'program-admin.js', array( 'jquery', 'media-editor', 'wp-mediaelement' ) ),
 		) as $handle => list( $file, $deps ) ) {
 			$script = wp_scripts()->registered[ $handle ];
 			$this->assertTrue( wp_script_is( $handle, 'enqueued' ), $handle );
@@ -283,6 +302,8 @@ final class AdminScreensTest extends WP_UnitTestCase {
 			$this->assertSame( 1, wp_scripts()->get_data( $handle, 'group' ), $handle );
 		}
 		$this->assertSame( $media + 1, did_action( 'wp_enqueue_media' ) );
+		// The welcome audio preview is a core MediaElement player (ADR 0100).
+		$this->assertTrue( wp_style_is( 'wp-mediaelement', 'enqueued' ) );
 
 		foreach ( array(
 			'radplapag-schedule-rules' => 'schedule-rules.js',
@@ -314,6 +335,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertFalse( wp_script_is( 'radplapag-stream-rules', 'registered' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-seo-rules', 'registered' ) );
 		$this->assertFalse( wp_script_is( 'radplapag-program-admin', 'enqueued' ) );
+		$this->assertFalse( wp_style_is( 'wp-mediaelement', 'enqueued' ) );
 		$this->assertSame( $media, did_action( 'wp_enqueue_media' ) );
 
 		radplapag_station_edit_scripts();
@@ -550,7 +572,35 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'oscilloscope' ), $this->selected( $html, 'radplapag_station_visualizer' ) );
 		$this->assertStringNotContainsString( '<img', $html );
 		$this->assertStringNotContainsString( '<audio', $html );
+		$this->assertStringContainsString( '<div class="radplapag-station-audio-preview">', $html );
+		$this->assertStringNotContainsString( 'data-audio-url', $html );
 		$this->assertSame( 3, substr_count( $html, ' style="display:none;"' ) );
+	}
+
+	/**
+	 * With a welcome audio, the preview is the audio element that core MediaElement
+	 * turns into its player, and the wrapper keeps the URL for the admin JS (ADR 0100).
+	 */
+	public function test_station_details_box_welcome_audio_preview() {
+		$intro   = $this->factory_rpp->audio( 'intro' );
+		$station = $this->factory_rpp->station( 'Test FM', array( 'intro_audio_id' => $intro ) );
+		$url     = static function () {
+			return 'https://example.test/intro.mp3?a=1&b=2';
+		};
+		add_filter( 'wp_get_attachment_url', $url );
+
+		$html = $this->render( 'radplapag_render_station_details_meta_box', $station );
+		remove_filter( 'wp_get_attachment_url', $url );
+
+		$this->assertSame(
+			1,
+			preg_match(
+				'#<div class="radplapag-station-audio-preview" data-audio-url="https://example\.test/intro\.mp3\?a=1&\#038;b=2">\s*'
+				. '<audio class="wp-audio-shortcode" controls preload="metadata" src="https://example\.test/intro\.mp3\?a=1&\#038;b=2" style="width: 100%;"></audio>\s*'
+				. '</div>#',
+				$html
+			)
+		);
 	}
 
 	/**

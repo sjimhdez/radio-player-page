@@ -18,6 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * @since 3.3.0 Split: station-admin.js on station screen only; CSS on station + program.
  * @since 3.6.0 Registers stream-rules.js and localizes the "Test stream" AJAX URL and nonce.
  * @since 3.8.0 Registers seo-rules.js and localizes the site name for the SEO placeholders (ADR 0086).
+ * @since 3.9.0 program-admin.js depends on wp-mediaelement and its style is enqueued (ADR 0100).
  *
  * @param string $hook_suffix Current admin page (e.g. post-new.php, post.php).
  * @return void
@@ -35,7 +36,7 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 		'radplapag-admin',
 		$admin_url . 'css/admin.css',
 		array(),
-		'3.8.0'
+		'3.9.0'
 	);
 
 	if ( $is_station ) {
@@ -44,28 +45,28 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 			'radplapag-schedule-rules',
 			$admin_url . 'js/schedule-rules.js',
 			array(),
-			'3.8.0',
+			'3.9.0',
 			true
 		);
 		wp_register_script(
 			'radplapag-stream-rules',
 			$admin_url . 'js/stream-rules.js',
 			array(),
-			'3.8.0',
+			'3.9.0',
 			true
 		);
 		wp_register_script(
 			'radplapag-seo-rules',
 			$admin_url . 'js/seo-rules.js',
 			array(),
-			'3.8.0',
+			'3.9.0',
 			true
 		);
 		wp_enqueue_script(
 			'radplapag-station-admin',
 			$admin_url . 'js/station-admin.js',
 			array( 'jquery', 'media-editor', 'radplapag-schedule-rules', 'radplapag-stream-rules', 'radplapag-seo-rules' ),
-			'3.8.0',
+			'3.9.0',
 			true
 		);
 		$post_id = filter_input( INPUT_GET, 'post', FILTER_SANITIZE_NUMBER_INT );
@@ -94,11 +95,13 @@ function radplapag_admin_scripts( $hook_suffix ) { // phpcs:ignore Generic.CodeA
 				)
 			)
 		);
+		// The welcome audio preview is a core MediaElement player (ADR 0100).
+		wp_enqueue_style( 'wp-mediaelement' );
 		wp_enqueue_script(
 			'radplapag-program-admin',
 			$admin_url . 'js/program-admin.js',
-			array( 'jquery', 'media-editor' ),
-			'3.8.0',
+			array( 'jquery', 'media-editor', 'wp-mediaelement' ),
+			'3.9.0',
 			true
 		);
 	}
@@ -110,10 +113,11 @@ add_action( 'admin_enqueue_scripts', 'radplapag_admin_scripts', 10, 1 );
  *
  * Parent slug is 'radplapag'. WordPress replaces the parent link with the first submenu
  * (Stations list) so clicking RPP goes to the stations list. Duplicate first submenu
- * removed. Two submenus: Stations and Programs.
+ * removed. Submenus: Stations, Programs and What's New (admin/whats-new.php).
  *
  * @since 1.0.0
  * @since 3.3.0 RPP menu only; Settings → Radio Player Page removed (CPT-only).
+ * @since 3.9.0 What's New is the third submenu (ADR 0115).
  *
  * @return void
  */
@@ -131,7 +135,7 @@ function radplapag_admin_menu() {
 add_action( 'admin_menu', 'radplapag_admin_menu', 5 );
 
 /**
- * Removes the duplicate first submenu "RPP" (admin.php?page=radplapag) so only Stations and Programs remain.
+ * Removes the duplicate first submenu "RPP" (admin.php?page=radplapag), leaving Stations, Programs and What's New.
  *
  * Runs at priority 99 so it runs after CPTs have added their submenus under radplapag.
  *
@@ -179,3 +183,4 @@ add_action( 'wp_ajax_radplapag_probe_stream', 'radplapag_ajax_probe_stream' );
 
 $radplapag_admin_dir = plugin_dir_path( __FILE__ );
 require_once $radplapag_admin_dir . 'admin-strings.php';
+require_once $radplapag_admin_dir . 'whats-new.php';

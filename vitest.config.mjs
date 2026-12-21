@@ -18,6 +18,8 @@ export default defineConfig( {
 				'admin/js/survey-notice.js': { lines: 85 },
 				// Spec 0034 (ADR 0086): the SEO box rules.
 				'admin/js/seo-rules.js': { lines: 85 },
+				// Spec 0037 (A4): the welcome audio preview of program-admin.js.
+				'admin/js/program-admin.js': { lines: 85 },
 			},
 		},
 		projects: [

@@ -51,8 +51,11 @@ function writeBaseline( baseline: Baseline ) {
 }
 
 /**
- * axe's selector without what changes from one build to the next: Emotion's
- * hashed classes (`.css-1wcuyrh`) and React's `useId()` ids (`#_r_b_`).
+ * axe's selector without what changes from one build or seed to the next:
+ * Emotion's hashed classes (`.css-1wcuyrh`), React's `useId()` ids (`#_r_b_`)
+ * and the post IDs of the seeded programs (`[data-program-id="18167"]`); and
+ * with the classes of each element sorted, as axe writes them in the order of
+ * the markup, which changes between WordPress versions.
  * Nodes that only differed by them share one key.
  *
  * @param selector Selector axe reports.
@@ -60,7 +63,14 @@ function writeBaseline( baseline: Baseline ) {
 function stableSelector( selector: string ) {
 	return selector
 		.replace( /\.css-[0-9a-z]+/g, '.css-*' )
-		.replace( /#_r_[0-9a-z]+_/g, '#_r_*_' );
+		.replace( /#_r_[0-9a-z]+_/g, '#_r_*_' )
+		.replace( /\[data-program-id="\d+"\]/g, '[data-program-id="*"]' )
+		.replace( /(?:\.[\w*-]+)+/g, ( classes ) =>
+			classes
+				.split( /(?=\.)/ )
+				.sort()
+				.join( '' )
+		);
 }
 
 /**
@@ -71,16 +81,21 @@ function stableSelector( selector: string ) {
  * @param testInfo Running test, for the browser and the warnings.
  * @param name     Stable page name (`player · stopped`).
  * @param include  Selectors of the containers to analyse (default: the page).
+ * @param exclude  Selectors left out of them (default: none).
  */
 async function expectNoNewViolations(
 	page: Page,
 	testInfo: TestInfo,
 	name: string,
-	include: string[] = []
+	include: string[] = [],
+	exclude: string[] = []
 ) {
 	let builder = new AxeBuilder( { page } );
 	for ( const selector of include ) {
 		builder = builder.include( selector );
+	}
+	for ( const selector of exclude ) {
+		builder = builder.exclude( selector );
 	}
 	const { violations } = await builder.analyze();
 
@@ -327,7 +342,13 @@ test( 'a11y: blocks page', async ( { page }, testInfo ) => {
 test.describe( 'a11y: player block', () => {
 	const BLOCK = '.wp-block-radplapag-player';
 
+	// A Thursday at noon, with nothing on air at any seeded station: the red
+	// chip on the light background of the theme (AX7) only shows in the rerun
+	// scenario, which sets its own time (ADR 0114).
+	const NOTHING_ON_AIR = '2026-12-03T12:00:00Z';
+
 	test( 'stopped, with two blocks', async ( { page }, testInfo ) => {
+		await shiftDate( page, NOTHING_ON_AIR );
 		await page.goto( readSeed().urls[ 'player-block-two' ] );
 		await expect( page.locator( BLOCK ) ).toHaveCount( 2 );
 
@@ -339,6 +360,7 @@ test.describe( 'a11y: player block', () => {
 	// The block styles only move the parts of the card (ADR 0099 and 0102): the
 	// vertical one, by default, and the horizontal one.
 	test( 'stopped, in the vertical style', async ( { page }, testInfo ) => {
+		await shiftDate( page, NOTHING_ON_AIR );
 		await page.goto( readSeed().urls[ 'player-block-vertical' ] );
 		await expect( page.locator( BLOCK ) ).toHaveClass(
 			/is-style-vertical/
@@ -353,6 +375,7 @@ test.describe( 'a11y: player block', () => {
 	} );
 
 	test( 'stopped, in the horizontal style', async ( { page }, testInfo ) => {
+		await shiftDate( page, NOTHING_ON_AIR );
 		await page.goto( readSeed().urls[ 'player-block-horizontal' ] );
 		await expect( page.locator( BLOCK ) ).toHaveClass(
 			/is-style-horizontal/
@@ -367,6 +390,7 @@ test.describe( 'a11y: player block', () => {
 	} );
 
 	test( 'playing', async ( { page }, testInfo ) => {
+		await shiftDate( page, NOTHING_ON_AIR );
 		await page.goto( readSeed().urls[ 'player-block-mp3' ] );
 		const button = page.locator( `${ BLOCK }__button` );
 		await button.click();
@@ -398,6 +422,7 @@ test.describe( 'a11y: player block', () => {
 	} );
 
 	test( 'error', async ( { page }, testInfo ) => {
+		await shiftDate( page, NOTHING_ON_AIR );
 		await page.goto( readSeed().urls[ 'player-block-broken-mp3' ] );
 		await page.locator( `${ BLOCK }__button` ).click();
 		await expect(
@@ -438,6 +463,43 @@ test( 'a11y: blocks page with a program always on air', async ( {
 	);
 } );
 
+// The chip of schedule and programs-list with a color chosen in the panel that
+// passes on the light background of the theme (ADR 0113): unlike the red of
+// «always on air», this scenario has no entries in the baseline.
+test( 'a11y: blocks with an On Air color that passes', async ( {
+	page,
+}, testInfo ) => {
+	await page.goto( readSeed().urls[ 'blocks-on-air-color-themed' ] );
+	await expect(
+		page.locator( '.wp-block-radplapag-schedule__chip' )
+	).not.toHaveCount( 0 );
+	await expect(
+		page.locator( '.wp-block-radplapag-programs-list__chip' )
+	).not.toHaveCount( 0 );
+
+	await expectNoNewViolations( page, testInfo, 'blocks page · On Air color', [
+		'.wp-block-radplapag-schedule',
+		'.wp-block-radplapag-programs-list',
+	] );
+} );
+
+// The now-playing card (ADR 0110) in its two block styles, with «Up Next»: the
+// rotation station always has both. Only the cards with the default colors, the
+// ones of the theme (ADR 0114): the red chip on its light background is AX7.
+test( 'a11y: now-playing cards with Up Next', async ( { page }, testInfo ) => {
+	await page.goto( readSeed().urls[ 'now-playing-layout' ] );
+	await expect(
+		page.locator( '.wp-block-radplapag-now-playing__upcoming' )
+	).not.toHaveCount( 0 );
+	await expect(
+		page.locator( '.wp-block-radplapag-now-playing.is-style-horizontal' )
+	).toHaveCount( 1 );
+
+	await expectNoNewViolations( page, testInfo, 'now-playing cards', [
+		'.wp-block-radplapag-now-playing:not(.has-text-color):not(.has-background)',
+	] );
+} );
+
 /**
  * Opens the edit screen of the MP3 station.
  *
@@ -449,6 +511,20 @@ async function openStation( page: Page ) {
 	);
 	await expect( page.locator( '#radplapag_station_schedule' ) ).toBeVisible();
 }
+
+// Spec 0046 (ADR 0115): the What's New page, with core's markup.
+test.describe( "a11y: What's New", () => {
+	test.use( { storageState: ADMIN_STATE } );
+
+	test( 'page', async ( { page }, testInfo ) => {
+		await page.goto( '/wp-admin/admin.php?page=radplapag-whats-new' );
+		await expect( page.locator( '.wrap h1' ) ).toBeVisible();
+
+		await expectNoNewViolations( page, testInfo, "what's new", [
+			'#wpbody-content .wrap',
+		] );
+	} );
+} );
 
 test.describe( 'a11y: meta boxes', () => {
 	test.use( { storageState: ADMIN_STATE } );
@@ -466,6 +542,26 @@ test.describe( 'a11y: meta boxes', () => {
 			'#radplapag_station_schedule',
 			'#radplapag_station_seo',
 		] );
+	} );
+
+	// Spec 0037 (ADR 0100): the welcome audio preview is a core MediaElement
+	// player. Its markup is core's, out of the plugin's hands, so axe leaves it
+	// out (aria-allowed-role on its volume slider; user, 2026-11-30).
+	test( 'station with Welcome Audio', async ( { page }, testInfo ) => {
+		await page.goto(
+			`/wp-admin/post.php?post=${ seededId( 'station-intro' ) }&action=edit`
+		);
+		await expect(
+			page.locator( '.radplapag-station-audio-preview .mejs-container' )
+		).toHaveCount( 1 );
+
+		await expectNoNewViolations(
+			page,
+			testInfo,
+			'station meta boxes · welcome audio',
+			[ '#radplapag_station_details' ],
+			[ '.radplapag-station-audio-preview .mejs-container' ]
+		);
 	} );
 
 	// axe does not check focus visibility (WCAG 2.4.7).

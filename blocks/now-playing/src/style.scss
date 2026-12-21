@@ -1,0 +1,221 @@
+// On Air block as a card, from the family of the Radio Player block (ADR 0110),
+// on the front end and in the editor preview. Selectors carry the block class and
+// no ID or !important, so the theme and the color, typography and spacing
+// controls of the block can override them (ADR 0106). Text sizes go in em, so
+// they follow the font size of the block. The colors are those of the theme or
+// of the panel (ADR 0114).
+
+// The red of the «On Air» chip, as the Radio Player block (ADR 0099).
+$radplapag-now-playing-on-air: #f44336;
+
+.wp-block-radplapag-now-playing {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75em;
+	overflow-wrap: anywhere;
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	a:hover,
+	a:focus-visible {
+		text-decoration: underline;
+	}
+
+	> article {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 0.375em;
+		margin: 0;
+		padding: 0;
+	}
+
+	// The element and the article beat figure.wp-block-image:not(.wp-block) of
+	// the editor styles of core, which sets the margin to 0 in the preview. Classic
+	// themes set the margins of images with long selectors (Twenty Twenty:
+	// .wp-block-image:not(…)…, 40px); as the 320px cap, an ID nobody uses outranks
+	// them, only for the margin (ADR 0110).
+	> article > figure.wp-block-image {
+		&:not(#radplapag-now-playing) {
+			margin: 0 0 0.375em;
+		}
+
+		// Core makes the link of an image inline-block: the image would keep its own
+		// width inside it.
+		> a {
+			display: block;
+		}
+
+		img {
+			display: block;
+			width: 100%;
+			max-width: 100%;
+			height: auto;
+			aspect-ratio: 1;
+			border-radius: 4px;
+			object-fit: cover;
+		}
+	}
+
+	// The chip or the label and the time slot, above the name.
+	.wp-block-radplapag-now-playing__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25em 0.5em;
+		margin: 0;
+		font-size: 0.75em;
+	}
+
+	.wp-block-radplapag-now-playing__time {
+		opacity: 0.75;
+	}
+
+	// The «On Air» chip of the Radio Player block: outlined in red, with a dot, bold
+	// and in capitals.
+	.wp-block-radplapag-now-playing__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375em;
+		padding: 0 0.5em;
+		border: 1px solid
+			var(--radplapag-now-playing-on-air, $radplapag-now-playing-on-air);
+		border-radius: 1em;
+		color: var(
+			--radplapag-now-playing-on-air,
+			$radplapag-now-playing-on-air
+		);
+		font-size: 0.8125em;
+		font-weight: 700;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+
+		&::before {
+			content: "";
+			flex: none;
+			width: 0.5em;
+			height: 0.5em;
+			border-radius: 50%;
+			background-color: currentcolor;
+		}
+	}
+
+	.wp-block-radplapag-now-playing__label {
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		opacity: 0.75;
+
+		// «Up Next · 12:00-13:00»; the dot is not read.
+		// The plain content first, for browsers without alternative text.
+		&::after {
+			content: "·";
+			content: "·" / "";
+			margin-inline-start: 0.5em;
+		}
+	}
+
+	// The theme styles headings with its own font, sizes and margins.
+	.wp-block-radplapag-now-playing__name {
+		margin: 0;
+		color: inherit;
+		font-family: inherit;
+		font-size: 1.25em;
+		font-weight: 700;
+		// The line height of the block, which its typography control may set.
+		line-height: inherit;
+		letter-spacing: normal;
+		text-transform: none;
+	}
+
+	.wp-block-radplapag-now-playing__rerun {
+		font-size: 0.7em;
+		font-weight: 400;
+		opacity: 0.75;
+	}
+
+	// «Up Next», smaller, below a line of the text color.
+	.wp-block-radplapag-now-playing__upcoming {
+		gap: 0.125em;
+		padding-top: 0.75em;
+		border-top: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+
+		// A gray line for browsers without color-mix(): they drop the whole
+		// shorthand, style and width included. The minifier would merge a fallback
+		// declared just before it.
+		@supports not (color: color-mix(in srgb, red, blue)) {
+			border-top: 1px solid rgba(128, 128, 128, 0.3);
+		}
+
+		.wp-block-radplapag-now-playing__name {
+			font-size: 0.9375em;
+			font-weight: 600;
+		}
+	}
+
+	// Horizontal style: the 64px image to the left of the chip and the name, with
+	// no limit to the width. Without image, the first column takes no room.
+
+	&.is-style-horizontal {
+		.wp-block-radplapag-now-playing__current {
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 0;
+		}
+
+		.wp-block-radplapag-now-playing__image {
+			grid-row: 1 / span 2;
+
+			// With the ID of the margin of the vertical image.
+			&:not(#radplapag-now-playing) {
+				margin: 0 16px 0 0;
+			}
+
+			img {
+				width: 64px;
+				height: 64px;
+				aspect-ratio: 1;
+			}
+		}
+
+		.wp-block-radplapag-now-playing__current
+			> .wp-block-radplapag-now-playing__meta,
+		.wp-block-radplapag-now-playing__current
+			> .wp-block-radplapag-now-playing__name {
+			grid-column: 2;
+		}
+	}
+
+	// Editor preview: ServerSideRender prints the card inside the block wrapper,
+	// which already is the card, with the colors and spacing of the block controls
+	// and its style class. Neither the div of ServerSideRender (edit.js) nor the
+	// inner card make a box: its texts take the color of the wrapper.
+	.wp-block-radplapag-now-playing__preview,
+	.wp-block-radplapag-now-playing {
+		display: contents;
+		color: inherit;
+	}
+}
+
+// Only a chosen background makes a box, as schedule (ADR 0111 and 0114); without
+// specificity, so the padding of the panel and of theme.json wins.
+:where(.wp-block-radplapag-now-playing.has-background) {
+	padding: 16px;
+	border-radius: 8px;
+}
+
+// Vertical style, the default one (also without a style class): at most 320px,
+// with the square image at the whole width (ADR 0114). The editor of WP 6.6
+// (.editor-styles-wrapper .block-editor-block-list__layout.is-root-container
+// > :where(…)) and classic themes (Twenty Twenty: .entry-content > *:not(…)…)
+// cap the children of the content with long selectors; as in the Radio Player
+// block, an ID nobody uses outranks them, only in this rule (ADR 0110).
+.wp-block-radplapag-now-playing:not(.is-style-horizontal):not(
+		#radplapag-now-playing
+	) {
+	max-width: 320px;
+}

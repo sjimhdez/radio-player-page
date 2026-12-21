@@ -378,6 +378,7 @@ function radplapag_add_station_meta_boxes() {
  * @since 3.3.0
  * @since 3.6.0 Adds the show song checkbox, below the hide title one (ADR 0068).
  * @since 3.8.0 Adds the show site link checkbox, last in the Player Display group (ADR 0085).
+ * @since 3.9.0 The welcome audio preview is a core MediaElement player (ADR 0100).
  * @param WP_Post $post Current post.
  * @return void
  */
@@ -542,11 +543,14 @@ function radplapag_render_station_details_meta_box( $post ) {
 			<p class="description"><?php esc_html_e( 'An MP3 that plays once before the live stream, the first time a listener presses Play. It cannot be paused or skipped.', 'radio-player-page' ); ?></p>
 			<div class="radplapag-station-audio-wrapper">
 				<input type="hidden" name="radplapag_station_intro_audio_id" value="<?php echo esc_attr( $intro_audio_id ); ?>" class="radplapag-station-audio-id">
-				<div class="radplapag-station-audio-preview">
-					<?php if ( $intro_audio_url ) : ?>
-						<audio controls src="<?php echo esc_url( $intro_audio_url ); ?>"></audio>
-					<?php endif; ?>
-				</div>
+				<?php // Core MediaElement turns the audio element into its player; the admin JS repaints it from data-audio-url (ADR 0100). ?>
+				<?php if ( $intro_audio_url ) : ?>
+					<div class="radplapag-station-audio-preview" data-audio-url="<?php echo esc_url( $intro_audio_url ); ?>">
+						<audio class="wp-audio-shortcode" controls preload="metadata" src="<?php echo esc_url( $intro_audio_url ); ?>" style="width: 100%;"></audio>
+					</div>
+				<?php else : ?>
+					<div class="radplapag-station-audio-preview"></div>
+				<?php endif; ?>
 				<button type="button" class="button radplapag-station-audio-select"><?php esc_html_e( 'Select Audio', 'radio-player-page' ); ?></button>
 				<button type="button" class="button radplapag-station-audio-remove" <?php echo $intro_audio_id > 0 ? '' : ' style="display:none;"'; ?>><?php esc_html_e( 'Remove Audio', 'radio-player-page' ); ?></button>
 			</div>

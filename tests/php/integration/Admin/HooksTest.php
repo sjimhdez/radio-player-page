@@ -48,6 +48,7 @@ final class HooksTest extends WP_UnitTestCase {
 		),
 		'admin_menu'                       => array(
 			'radplapag_admin_menu'                   => array( 5, 1 ),
+			'radplapag_add_whats_new_page'           => array( 20, 1 ),
 			'radplapag_remove_duplicate_rpp_submenu' => array( 99, 1 ),
 		),
 		'admin_notices'                    => array(

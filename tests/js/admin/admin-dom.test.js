@@ -266,7 +266,9 @@ async function pickAttachment( kind, attachment ) {
 	const frame = {
 		open: vi.fn(),
 		on: ( event, callback ) => {
-			onSelect = callback;
+			if ( 'select' === event ) {
+				onSelect = callback;
+			}
 		},
 		state: () => ( {
 			get: () => ( { first: () => ( { toJSON: () => attachment } ) } ),
@@ -313,10 +315,15 @@ describe( 'program-admin.js: previews', () => {
 		} );
 
 		expect( preview ).toBe(
-			'<audio controls="" src="https://example.test/hello.mp3?a=1&amp;b=2"></audio>'
+			'<audio class="wp-audio-shortcode" controls="" preload="metadata" src="https://example.test/hello.mp3?a=1&amp;b=2" style="width: 100%;"></audio>'
 		);
 		expect( document.querySelector( 'audio' ).getAttribute( 'src' ) ).toBe(
 			'https://example.test/hello.mp3?a=1&b=2'
 		);
+		expect(
+			document
+				.querySelector( '.radplapag-station-audio-preview' )
+				.getAttribute( 'data-audio-url' )
+		).toBe( 'https://example.test/hello.mp3?a=1&b=2' );
 	} );
 } );

@@ -206,6 +206,7 @@ final class SupportTest extends WP_UnitTestCase {
 			array( 'admin_init', 'radplapag_handle_migration_notice_dismiss', 15, 1 ),
 			array( 'admin_init', 'radplapag_run_legacy_migration_if_needed', 20, 1 ),
 			array( 'admin_menu', 'radplapag_admin_menu', 5, 1 ),
+			array( 'admin_menu', 'radplapag_add_whats_new_page', 20, 1 ),
 			array( 'admin_menu', 'radplapag_remove_duplicate_rpp_submenu', 99, 1 ),
 			array( 'admin_notices', 'radplapag_migration_admin_notices', 10, 1 ),
 			array( 'admin_notices', 'radplapag_station_schedule_errors_notice', 10, 1 ),

@@ -4,8 +4,9 @@
 		'wp-block-editor',
 		'wp-blocks',
 		'wp-components',
+		'wp-element',
 		'wp-i18n',
 		'wp-server-side-render'
 	),
-	'version' => 'fc51ba79419a027418c8'
+	'version' => 'b945bb5c836649b243ab'
 );

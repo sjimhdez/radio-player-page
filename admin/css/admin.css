@@ -106,6 +106,10 @@
 .radplapag-program-logo-preview {
 	margin: 8px 0;
 }
+/* Room between the MediaElement player and the buttons, only with an audio (ADR 0100). */
+.radplapag-station-audio-preview:not(:empty) {
+	margin: 8px 0 12px;
+}
 .radplapag-program-logo-preview img {
 	display: block;
 	height: 128px;

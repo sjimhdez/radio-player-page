@@ -1,0 +1,201 @@
+// Radio Shows List block, from the family of the Radio Player, On Air and Weekly
+// Schedule blocks (ADR 0112), on the front end and in the editor preview. It
+// takes the colors of the theme: only the «On Air» chip has its own. Selectors
+// carry the block class and no ID or !important, so the theme and the color,
+// typography and spacing controls of the block can override them (ADR 0106).
+// Text sizes go in em, so they follow the font size of the block.
+
+// The red of the «On Air» chip, as the Radio Player block (ADR 0099).
+$radplapag-programs-list-on-air: #f44336;
+
+// With a background chosen in the panel, a card, as core does with a group with
+// background; without one, aligned with the content. :where() leaves the padding
+// to the block control and to the theme (theme.json), as core.
+:where(.wp-block-radplapag-programs-list.has-background) {
+	padding: 16px;
+	border-radius: 8px;
+}
+
+.wp-block-radplapag-programs-list {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25em;
+	overflow-wrap: anywhere;
+
+	// A radio show: its name, descriptions and times, with the square image to
+	// their left, at most a quarter of the width. The last row takes what the image
+	// adds to the height. Without :has(), one column: the image under the name, as
+	// before.
+	> article {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		padding: 0;
+
+		// Classic themes space groups and images with long selectors (Twenty Twenty:
+		// .wp-block-group:not(.alignwide):not(…)…, 40px); as the image of On Air and the
+		// days of the Weekly Schedule, an ID nobody uses outranks them, only for the
+		// margins (ADR 0112).
+		&:not(#radplapag-programs-list) {
+			margin: 0;
+		}
+
+		&:has(> .wp-block-image) {
+			grid-template-columns: min(7em, 25%) minmax(0, 1fr);
+			grid-template-rows: repeat(4, auto) 1fr;
+			column-gap: 1em;
+
+			> :not(.wp-block-image) {
+				grid-column: 2;
+			}
+
+			// Not stretched to the rows: a percentage height on the image (Twenty
+			// Twenty-One writes one in its style attribute) stays auto.
+			> .wp-block-image {
+				grid-row: 1 / -1;
+				grid-column: 1;
+				align-self: start;
+			}
+		}
+	}
+
+	// The name, bold in the font of the text: the theme styles headings with its
+	// own font, sizes and margins.
+	> article > .wp-block-title {
+		margin: 0;
+		color: inherit;
+		font-family: inherit;
+		font-size: 1.25em;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+
+	> article > .wp-block-image {
+		width: 7em;
+		max-width: 100%;
+		padding: 0;
+
+		&:not(#radplapag-programs-list) {
+			margin: 0;
+		}
+
+		img {
+			display: block;
+			width: 100%;
+			max-width: 100%;
+			height: auto;
+			aspect-ratio: 1;
+			border-radius: 4px;
+			// The medium size keeps the proportion of the image.
+			object-fit: cover;
+		}
+	}
+
+	// The rows of the article have no gap, so the empty ones take no room: each
+	// part keeps its distance with its top margin.
+	> article > .wp-block-group {
+		padding: 0;
+
+		&:not(#radplapag-programs-list) {
+			margin: 0.375em 0 0;
+		}
+
+		> p {
+			margin: 0;
+			font-size: 0.875em;
+			opacity: 0.75;
+		}
+	}
+
+	> article > .wp-block-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125em;
+		margin: 0.625em 0 0;
+		padding: 0;
+		list-style: none;
+
+		> li {
+			margin: 0;
+			padding: 0;
+			font-size: 0.875em;
+			font-variant-numeric: tabular-nums;
+			list-style: none;
+			opacity: 0.75;
+
+			&.is-live {
+				opacity: 1;
+			}
+		}
+	}
+
+	// A line between the radio shows.
+	> hr.wp-block-separator {
+		height: 0;
+		margin: 0;
+		border: 0;
+		border-top: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+		background: none;
+		opacity: 1;
+
+		// A gray line for browsers without color-mix(): they drop the whole
+		// shorthand, style and width included. The minifier would merge a fallback
+		// declared just before it.
+		@supports not (color: color-mix(in srgb, red, blue)) {
+			border-top: 1px solid rgba(128, 128, 128, 0.3);
+		}
+
+		// The whole width: the styles of core blocks make a separator 100px wide
+		// (.wp-block-separator:not(.is-style-wide):not(.is-style-dots); Twenty
+		// Twenty-Two).
+		&:not(#radplapag-programs-list) {
+			width: auto;
+			max-width: none;
+		}
+	}
+
+	// The «On Air» chip of the Radio Player block, before the name: outlined in
+	// red, with a dot, bold and in capitals. On a light background it has little
+	// contrast (#114).
+	.wp-block-radplapag-programs-list__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375em;
+		padding: 0 0.5em;
+		border: 1px solid
+			var(
+				--radplapag-programs-list-on-air,
+				$radplapag-programs-list-on-air
+			);
+		border-radius: 1em;
+		color: var(
+			--radplapag-programs-list-on-air,
+			$radplapag-programs-list-on-air
+		);
+		font-size: 0.55em;
+		font-weight: 700;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		vertical-align: 0.2em;
+
+		&::before {
+			content: "";
+			flex: none;
+			width: 0.5em;
+			height: 0.5em;
+			border-radius: 50%;
+			background-color: currentcolor;
+		}
+	}
+
+	// Editor preview: ServerSideRender prints the block inside the block wrapper,
+	// which already carries the colors and spacing of the block controls. Neither
+	// the div of ServerSideRender (index.js) nor the inner block make a box: the
+	// radio shows are items of the wrapper.
+	.wp-block-radplapag-programs-list__preview,
+	.wp-block-radplapag-programs-list {
+		display: contents;
+		color: inherit;
+	}
+}

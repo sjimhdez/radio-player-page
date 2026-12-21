@@ -45,4 +45,28 @@ final class Theme_Colors {
 	public static function accent( string $theme ): string {
 		return self::ACCENTS[ $theme ] ?? self::ACCENTS['neutral'];
 	}
+
+	/**
+	 * The color of the Play icon on an accent: black or white, whichever has
+	 * the higher WCAG contrast with it; black on a tie, as before (ADR 0114).
+	 *
+	 * @since 3.9.0
+	 *
+	 * @param string $hex Accent as a three- or six-digit hex color.
+	 * @return string '#000000' or '#ffffff'; black for anything else.
+	 */
+	public static function icon_for( string $hex ): string {
+		if ( ! preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $hex, $match ) ) {
+			return '#000000';
+		}
+		$digits = 3 === strlen( $match[1] ) ? preg_replace( '/(.)/', '$1$1', $match[1] ) : $match[1];
+		$linear = array();
+		foreach ( str_split( (string) $digits, 2 ) as $pair ) {
+			$c        = hexdec( $pair ) / 255;
+			$linear[] = $c <= 0.04045 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4;
+		}
+		$luminance = 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+		// Contrast with black is (L + 0.05) / 0.05 and with white 1.05 / (L + 0.05).
+		return ( $luminance + 0.05 ) / 0.05 >= 1.05 / ( $luminance + 0.05 ) ? '#000000' : '#ffffff';
+	}
 }

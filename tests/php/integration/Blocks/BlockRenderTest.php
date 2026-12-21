@@ -444,7 +444,8 @@ final class BlockRenderTest extends WP_UnitTestCase {
 
 	/**
 	 * The programs list writes one list item per start and end, with the days
-	 * grouped, and marks the group on air (ADR 0079).
+	 * grouped, and marks the group on air (ADR 0079), with its time slot only
+	 * (ADR 0112).
 	 */
 	public function test_programs_list_groups_the_hourly_news() {
 		$this->schedule_hourly_news();
@@ -455,8 +456,8 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		for ( $hour = 0; $hour < 24; $hour++ ) {
 			$text       = sprintf( 'Monday to Sunday, %02d:50 to %02d:00', $hour, ( $hour + 1 ) % 24 );
 			$expected[] = 10 === $hour
-				? '<li class="wp-block-list-item is-live" style="font-size:0.875em;"><span>On Air</span>: ' . $text . '</li>'
-				: '<li class="wp-block-list-item" style="font-size:0.875em;">' . $text . '</li>';
+				? '<li class="wp-block-list-item is-live">' . $text . '</li>'
+				: '<li class="wp-block-list-item">' . $text . '</li>';
 		}
 		$this->assertSame( $expected, $items );
 	}
@@ -489,7 +490,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		$items = self::list_items( $this->render_at( 'programs-list', array( 'stationIndex' => 2 ) ) );
 
 		remove_filter( 'gettext_with_context', $translate, 10 );
-		$this->assertSame( array( '<li class="wp-block-list-item" style="font-size:0.875em;">20:00〜21:00 Monday〜Wednesday及Friday</li>' ), $items );
+		$this->assertSame( array( '<li class="wp-block-list-item">20:00〜21:00 Monday〜Wednesday及Friday</li>' ), $items );
 	}
 
 	/**
@@ -513,7 +514,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		$items = self::list_items( $this->render_at( 'programs-list', array( 'stationIndex' => 2 ) ) );
 
 		remove_filter( 'gettext_with_context', $translate, 10 );
-		$this->assertSame( array( '<li class="wp-block-list-item" style="font-size:0.875em;">Monday to Wednesday and Friday, 20:00 to 21:00</li>' ), $items );
+		$this->assertSame( array( '<li class="wp-block-list-item">Monday to Wednesday and Friday, 20:00 to 21:00</li>' ), $items );
 	}
 
 	/**
@@ -531,61 +532,6 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	 */
 	public function test_now_playing_empty_on_front() {
 		$this->assertSame( '', $this->render_at( 'now-playing', array( 'stationIndex' => 2 ) ) );
-	}
-
-	/**
-	 * Translates the «label: value» separator of the blocks to «label — value» (K95).
-	 *
-	 * @param string $translation Translated text.
-	 * @param string $text        Original text.
-	 * @param string $context     Context.
-	 * @param string $domain      Text domain.
-	 * @return string
-	 */
-	public static function dash_separator( $translation, $text, $context, $domain ) {
-		return 'radio-player-page' === $domain && '%1$s: %2$s' === $text && 'block label and value' === $context ? '%1$s — %2$s' : $translation;
-	}
-
-	/**
-	 * Data for the separator test: block, attributes and the label and value it joins.
-	 *
-	 * @return array<string, array{string, array, string[]}>
-	 */
-	public function separator_cases() {
-		return array(
-			'now-playing'   => array( 'now-playing', array( 'stationIndex' => 0 ), array( 'On Air — <strong>', 'Up Next — <strong>' ) ),
-			'schedule'      => array( 'schedule', array( 'stationIndex' => 0 ), array( '<span>On Air</span> — <span>Morning</span>' ) ),
-			'programs-list' => array(
-				'programs-list',
-				array(
-					'stationIndex' => 0,
-					'showSchedule' => true,
-				),
-				array( '<span>On Air</span> — Wednesday' ),
-			),
-		);
-	}
-
-	/**
-	 * The «: » between a label («On Air», «Up Next») and its value is part of a
-	 * translatable string with context, so a translation can change it (K95).
-	 *
-	 * @dataProvider separator_cases
-	 *
-	 * @param string   $name     Block name without the namespace.
-	 * @param array    $attrs    Block attributes.
-	 * @param string[] $expected Fragments with the translated separator.
-	 */
-	public function test_label_separator_is_translatable( $name, array $attrs, array $expected ) {
-		add_filter( 'gettext_with_context', array( self::class, 'dash_separator' ), 10, 4 );
-
-		$html = $this->render_at( $name, $attrs );
-
-		remove_filter( 'gettext_with_context', array( self::class, 'dash_separator' ), 10 );
-		foreach ( $expected as $fragment ) {
-			$this->assertStringContainsString( $fragment, $html );
-		}
-		$this->assertStringNotContainsString( 'On Air</span>: ', $html );
 	}
 
 	/**
@@ -610,13 +556,20 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$request = new WP_REST_Request( 'GET', '/wp/v2/block-renderer/radplapag/now-playing' );
 		$request->set_param( 'context', 'edit' );
-		$request->set_param( 'attributes', array( 'stationIndex' => 99 ) );
+		// The notice has no chip, so it has no chip color either (ADR 0113).
+		$request->set_param(
+			'attributes',
+			array(
+				'stationIndex' => 99,
+				'onAirColor'   => '#00ff99',
+			)
+		);
 
 		$response = rest_do_request( $request );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame(
-			'<div class="is-empty wp-block-radplapag-now-playing"><div class="wp-block-group" style="border: 1px dashed currentColor; opacity: 0.6; padding: 1em;"><p><em>On Air: nothing to show — this radio station has no radio show on air right now. On the site, this block stays empty until one starts.</em></p></div></div>',
+			'<div class="is-empty wp-block-radplapag-now-playing"><div class="wp-block-group"><p><em>On Air: nothing to show — this radio station has no radio show on air right now. On the site, this block stays empty until one starts.</em></p></div></div>',
 			$response->get_data()['rendered']
 		);
 	}
@@ -637,8 +590,9 @@ final class BlockRenderTest extends WP_UnitTestCase {
 
 	/**
 	 * The player block cases (ADR 0096): «Main» (player page link, Morning on air)
-	 * with its logo, without it, without the name and with its own accent; «Second»
-	 * (no link, Early on air) and «Silent» (nothing on air), without images.
+	 * with its logo, without it, without the name, without the link and with its own
+	 * accent; «Second» (no link, Early on air) and «Silent» (nothing on air), without
+	 * images.
 	 *
 	 * @return array<string, array{string, array, bool}>
 	 */
@@ -658,6 +612,14 @@ final class BlockRenderTest extends WP_UnitTestCase {
 				array(
 					'stationIndex' => 0,
 					'showTitle'    => false,
+				),
+				true,
+			),
+			'player-main-nolink.html'  => array(
+				'player-main-nolink.html',
+				array(
+					'stationIndex' => 0,
+					'showLink'     => false,
 				),
 				true,
 			),
@@ -693,7 +655,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 		// Clock sets the minute with gmt_offset, so the offset depends on the real time;
 		// WP 6.6 keeps the last `;` of the wrapper style and newer WP drops it.
 		$html = preg_replace( '/"timezoneOffset":-?[0-9.]+/', '"timezoneOffset":{{OFFSET}}', self::without_unique_ids( $this->render_at( 'player', $attrs ) ) );
-		$html = preg_replace( '/(--radplapag-player-accent:#[0-9A-Fa-f]{6});"/', '$1"', $html );
+		$html = preg_replace( '/(--radplapag-player-icon:#[0-9a-f]{6});"/', '$1"', $html );
 		Snapshot::assert_matches( $this, 'blocks/' . $file, $html, $this->factory_rpp->names() );
 	}
 
@@ -757,6 +719,63 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * With the link to the player page, the image links there too, out of the tab
+	 * order and of the accessibility tree (ADR 0107).
+	 */
+	public function test_player_image_links_to_the_player_page() {
+		update_post_meta( $this->stations['Main'], 'radplapag_station_logo_id', $this->factory_rpp->image( 'Main logo' ) );
+
+		$html = $this->render_at( 'player', array( 'stationIndex' => 0 ) );
+
+		$this->assertSame( 1, preg_match( '/<a class="wp-block-radplapag-player__link" href="([^"]+)"/', $html, $link ) );
+		$this->assertMatchesRegularExpression(
+			'#<figure class="wp-block-radplapag-player__image"><a class="wp-block-radplapag-player__image-link" href="' . preg_quote( $link[1], '#' ) . '" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img [^>]+><span class="wp-block-radplapag-player__image-icon"></span></a></figure>#',
+			$html
+		);
+	}
+
+	/**
+	 * Without the link to the player page, the image links nowhere (ADR 0107): with
+	 * showLink false, or when the station has no served player page.
+	 */
+	public function test_player_image_links_nowhere_without_the_link() {
+		update_post_meta( $this->stations['Main'], 'radplapag_station_logo_id', $this->factory_rpp->image( 'Main logo' ) );
+		update_post_meta( $this->stations['Second'], 'radplapag_station_logo_id', $this->factory_rpp->image( 'Second logo' ) );
+
+		$hidden   = $this->render_at(
+			'player',
+			array(
+				'stationIndex' => 0,
+				'showLink'     => false,
+			)
+		);
+		$unserved = $this->render_at( 'player', array( 'stationIndex' => 1 ) );
+
+		foreach ( array( $hidden, $unserved ) as $html ) {
+			$this->assertMatchesRegularExpression( '#<figure class="wp-block-radplapag-player__image"><img [^>]+></figure>#', $html );
+			$this->assertStringNotContainsString( 'wp-block-radplapag-player__image-link', $html );
+		}
+	}
+
+	/**
+	 * Without the image, there is no image link, though the icon links (ADR 0107).
+	 */
+	public function test_player_without_image_has_no_image_link() {
+		update_post_meta( $this->stations['Main'], 'radplapag_station_logo_id', $this->factory_rpp->image( 'Main logo' ) );
+
+		$html = $this->render_at(
+			'player',
+			array(
+				'stationIndex' => 0,
+				'showImage'    => false,
+			)
+		);
+
+		$this->assertStringContainsString( 'class="wp-block-radplapag-player__link"', $html );
+		$this->assertStringNotContainsString( 'wp-block-radplapag-player__image', $html );
+	}
+
+	/**
 	 * An invalid accent color falls back to the accent of the color scheme.
 	 */
 	public function test_player_ignores_an_invalid_accent() {
@@ -768,8 +787,91 @@ final class BlockRenderTest extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertMatchesRegularExpression( '/style="--radplapag-player-accent:#FFFFFF;?"/', $html );
+		$this->assertMatchesRegularExpression( '/style="--radplapag-player-accent:#FFFFFF;--radplapag-player-icon:#000000;?"/', $html );
 		$this->assertStringNotContainsString( 'url(x)', $html );
+	}
+
+	/**
+	 * The icon color goes after the accent: black on the accent of a color scheme,
+	 * white on a dark chosen accent (ADR 0114).
+	 */
+	public function test_player_sets_the_icon_after_the_accent() {
+		update_post_meta( $this->stations['Main'], 'radplapag_station_theme_color', 'blue' );
+
+		$station = ltrim( $this->render_at( 'player', array( 'stationIndex' => 0 ) ) );
+		$chosen  = ltrim(
+			$this->render_at(
+				'player',
+				array(
+					'stationIndex' => 0,
+					'accentColor'  => '#1a237e',
+				)
+			)
+		);
+
+		$this->assertMatchesRegularExpression( '/^<div style="--radplapag-player-accent:#009ACE;--radplapag-player-icon:#000000;?" class="/', $station );
+		$this->assertMatchesRegularExpression( '/^<div style="--radplapag-player-accent:#1a237e;--radplapag-player-icon:#ffffff;?" class="/', $chosen );
+	}
+
+	/**
+	 * The blocks whose chip color is chosen in the panel (ADR 0113).
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function on_air_color_blocks() {
+		return array(
+			'player'        => array( 'player' ),
+			'now-playing'   => array( 'now-playing' ),
+			'schedule'      => array( 'schedule' ),
+			'programs-list' => array( 'programs-list' ),
+		);
+	}
+
+	/**
+	 * A valid chip color goes to the wrapper as a CSS variable; on the player, after
+	 * the accent (ADR 0113).
+	 *
+	 * @dataProvider on_air_color_blocks
+	 *
+	 * @param string $name Block name without the namespace.
+	 */
+	public function test_on_air_color_sets_the_variable( $name ) {
+		$html = $this->render_at(
+			$name,
+			array(
+				'stationIndex' => 0,
+				'onAirColor'   => '#00ff99',
+			)
+		);
+
+		$expected = 'player' === $name
+			? '/^<div style="--radplapag-player-accent:#[0-9A-Fa-f]{6};--radplapag-player-icon:#[0-9a-f]{6};--radplapag-player-on-air:#00ff99;?" class="/'
+			: '/^<div style="--radplapag-' . $name . '-on-air:#00ff99;?" class="/';
+		$this->assertMatchesRegularExpression( $expected, ltrim( $html ) );
+	}
+
+	/**
+	 * Without a chip color, or with one that sanitize_hex_color() rejects, the wrapper
+	 * has no variable and the stylesheet keeps the red (ADR 0113).
+	 *
+	 * @dataProvider on_air_color_blocks
+	 *
+	 * @param string $name Block name without the namespace.
+	 */
+	public function test_on_air_color_ignores_empty_and_invalid_values( $name ) {
+		foreach ( array( '', 'red; background:url(x)', '#12' ) as $color ) {
+			$html = $this->render_at(
+				$name,
+				array(
+					'stationIndex' => 0,
+					'onAirColor'   => $color,
+				)
+			);
+
+			$this->assertStringContainsString( 'wp-block-radplapag-' . $name, $html );
+			$this->assertStringNotContainsString( '-on-air:', $html, $color );
+			$this->assertStringNotContainsString( 'url(x)', $html );
+		}
 	}
 
 	/**
@@ -908,6 +1010,10 @@ final class BlockRenderTest extends WP_UnitTestCase {
 						'type'    => 'number',
 						'default' => 2,
 					),
+					'onAirColor'              => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 				),
 			),
 			'programs-list' => array(
@@ -941,6 +1047,10 @@ final class BlockRenderTest extends WP_UnitTestCase {
 						'type'    => 'number',
 						'default' => 2,
 					),
+					'onAirColor'              => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 				),
 			),
 			'now-playing'   => array(
@@ -961,6 +1071,10 @@ final class BlockRenderTest extends WP_UnitTestCase {
 					'headingLevel' => array(
 						'type'    => 'number',
 						'default' => 2,
+					),
+					'onAirColor'   => array(
+						'type'    => 'string',
+						'default' => '',
 					),
 				),
 			),
@@ -1020,6 +1134,219 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Now playing is a card (ADR 0110): in the radio show on air, the image, then the
+	 * «On Air» chip with the time slot, then the heading with the name, linked to the
+	 * player page; «Up Next» has its label, its time slot and a heading with the name
+	 * and the rerun mark.
+	 */
+	public function test_now_playing_card_markup() {
+		$html = $this->render_at( 'now-playing', array( 'stationIndex' => 0 ) );
+
+		$this->assertMatchesRegularExpression(
+			'#<article class="wp-block-group wp-block-radplapag-now-playing__current" data-program-id="\d+">\s*'
+			. '<figure class="wp-block-image wp-block-radplapag-now-playing__image"><a href="([^"]+)" target="_blank" rel="noopener noreferrer"><img [^>]+></a></figure>\s*'
+			. '<p class="wp-block-paragraph wp-block-radplapag-now-playing__meta"><span class="wp-block-radplapag-now-playing__chip">On Air</span> <span class="wp-block-radplapag-now-playing__time">09:00-11:00</span></p>\s*'
+			. '<h2 class="wp-block-title wp-block-radplapag-now-playing__name"><a href="\1" target="_blank" rel="noopener noreferrer">Morning</a></h2>\s*'
+			. '</article>#',
+			$html
+		);
+		$this->assertMatchesRegularExpression(
+			'#<article class="wp-block-group wp-block-radplapag-now-playing__upcoming" data-program-id="\d+">\s*'
+			. '<p class="wp-block-paragraph wp-block-radplapag-now-playing__meta"><span class="wp-block-radplapag-now-playing__label">Up Next</span> <span class="wp-block-radplapag-now-playing__time">11:00-12:00</span></p>\s*'
+			. '<h2 class="wp-block-title wp-block-radplapag-now-playing__name">Later <span class="wp-block-radplapag-now-playing__rerun">\(Rerun\)</span></h2>\s*'
+			. '</article>#',
+			$html
+		);
+		$this->assertStringNotContainsString( 'On Air:', $html );
+	}
+
+	/**
+	 * Without a served player page, the name of the radio show on air links nowhere
+	 * and the card has no image without one (ADR 0110).
+	 */
+	public function test_now_playing_card_without_link() {
+		$html = $this->render_at(
+			'now-playing',
+			array(
+				'stationIndex' => 1,
+				'headingLevel' => 4,
+			)
+		);
+
+		$this->assertMatchesRegularExpression(
+			'#<article class="wp-block-group wp-block-radplapag-now-playing__current" data-program-id="\d+">\s*'
+			. '<p class="wp-block-paragraph wp-block-radplapag-now-playing__meta"><span class="wp-block-radplapag-now-playing__chip">On Air</span> <span class="wp-block-radplapag-now-playing__time">10:00-11:30</span></p>\s*'
+			. '<h4 class="wp-block-title wp-block-radplapag-now-playing__name">Early</h4>\s*'
+			. '</article>#',
+			$html
+		);
+		$this->assertStringNotContainsString( '<figure', $html );
+	}
+
+	/**
+	 * Now playing offers the vertical style, the default one, and the horizontal one
+	 * (ADR 0110).
+	 */
+	public function test_now_playing_block_styles() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/now-playing' );
+
+		$this->assertSame(
+			array(
+				array(
+					'name'      => 'vertical',
+					'label'     => 'Vertical',
+					'isDefault' => true,
+				),
+				array(
+					'name'  => 'horizontal',
+					'label' => 'Horizontal',
+				),
+			),
+			$type->styles
+		);
+	}
+
+	/**
+	 * Now playing registers its stylesheet and its editor stylesheet from build/, and
+	 * enqueues the stylesheet when it renders (ADR 0106).
+	 */
+	public function test_now_playing_stylesheets() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/now-playing' );
+
+		$this->assertSame( array( 'radplapag-now-playing-style' ), $type->style_handles );
+		$this->assertSame( array( 'radplapag-now-playing-editor-style' ), $type->editor_style_handles );
+		$this->assertStringEndsWith( '/blocks/now-playing/build/style-index.css', wp_styles()->registered['radplapag-now-playing-style']->src );
+		$this->assertStringEndsWith( '/blocks/now-playing/build/index.css', wp_styles()->registered['radplapag-now-playing-editor-style']->src );
+
+		wp_dequeue_style( 'radplapag-now-playing-style' );
+		$this->assertNotSame( '', $this->render_at( 'now-playing', array( 'stationIndex' => 0 ) ) );
+		$this->assertTrue( wp_style_is( 'radplapag-now-playing-style', 'enqueued' ) );
+	}
+
+	/**
+	 * Each radio show of the schedule is a row: its time slot in a paragraph before
+	 * the one with its name, which carries the «On Air» chip and the link on air
+	 * (ADR 0111).
+	 */
+	public function test_schedule_card_markup() {
+		$html = $this->render_at( 'schedule', array( 'stationIndex' => 0 ) );
+
+		$this->assertMatchesRegularExpression(
+			'#<section class="wp-block-group wp-block-radplapag-schedule__day" data-day="wednesday"><h2 class="wp-block-heading">Wednesday</h2><ul class="wp-block-list">'
+			. '<li class="wp-block-list-item wp-block-radplapag-schedule__slot">'
+			. '<p class="wp-block-paragraph wp-block-radplapag-schedule__time">07:00-08:00</p>'
+			. '<p class="wp-block-paragraph wp-block-radplapag-schedule__name">Early</p>'
+			. '</li>'
+			. '<li class="wp-block-list-item wp-block-radplapag-schedule__slot is-live" data-is-live="true">'
+			. '<p class="wp-block-paragraph wp-block-radplapag-schedule__time">09:00-11:00</p>'
+			. '<p class="wp-block-paragraph wp-block-radplapag-schedule__name"><span class="wp-block-radplapag-schedule__chip">On Air</span> <a href="[^"]+" target="_blank" rel="noopener noreferrer">Morning</a></p>'
+			. '<div class="wp-block-group wp-block-radplapag-schedule__description"><p class="wp-block-paragraph">Wake up</p></div>'
+			. '</li>'
+			. '<li class="wp-block-list-item wp-block-radplapag-schedule__slot">'
+			. '<p class="wp-block-paragraph wp-block-radplapag-schedule__time">11:00-12:00</p>'
+			. '<p class="wp-block-paragraph wp-block-radplapag-schedule__name">Later <span class="wp-block-radplapag-schedule__rerun">\(Rerun\)</span></p>'
+			. '<div class="wp-block-group wp-block-radplapag-schedule__description"><p class="wp-block-paragraph">Afternoon talk</p></div>'
+			. '</li></ul></section>#',
+			$html
+		);
+		$this->assertStringNotContainsString( 'On Air</span>:', $html );
+		$this->assertStringNotContainsString( ' - ', $html );
+	}
+
+	/**
+	 * Without a served player page, the name of the radio show on air links nowhere
+	 * (ADR 0111).
+	 */
+	public function test_schedule_card_without_link() {
+		$html = $this->render_at( 'schedule', array( 'stationIndex' => 1 ) );
+
+		$this->assertStringContainsString(
+			'<p class="wp-block-paragraph wp-block-radplapag-schedule__name"><span class="wp-block-radplapag-schedule__chip">On Air</span> Early</p>',
+			$html
+		);
+		$this->assertStringNotContainsString( '<a ', $html );
+	}
+
+	/**
+	 * Schedule has a single layout, a column, with no block styles (ADR 0111).
+	 */
+	public function test_schedule_block_styles() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/schedule' );
+
+		$this->assertSame( array(), $type->styles );
+	}
+
+	/**
+	 * Schedule registers its stylesheet from build/ and enqueues it when it renders
+	 * (ADR 0106).
+	 */
+	public function test_schedule_stylesheet() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/schedule' );
+
+		$this->assertSame( array( 'radplapag-schedule-style' ), $type->style_handles );
+		$this->assertStringEndsWith( '/blocks/schedule/build/style-index.css', wp_styles()->registered['radplapag-schedule-style']->src );
+
+		wp_dequeue_style( 'radplapag-schedule-style' );
+		$this->assertNotSame( '', $this->render_at( 'schedule', array( 'stationIndex' => 0 ) ) );
+		$this->assertTrue( wp_style_is( 'radplapag-schedule-style', 'enqueued' ) );
+	}
+
+	/**
+	 * The name of the radio show on air starts with the «On Air» chip, and its
+	 * broadcast time on air only has the time slot (ADR 0112).
+	 */
+	public function test_programs_list_card_markup() {
+		$html = $this->render_at( 'programs-list', array( 'stationIndex' => 0 ) );
+
+		$this->assertStringContainsString( '<h2 class="wp-block-title"><span class="wp-block-radplapag-programs-list__chip">On Air</span> Morning</h2>', $html );
+		$this->assertStringContainsString( '<h2 class="wp-block-title">Early</h2>', $html );
+		$this->assertMatchesRegularExpression( '#<li class="wp-block-list-item is-live">[^<]*09:00 to 11:00</li>#', $html );
+		$this->assertSame( 1, substr_count( $html, 'On Air' ) );
+		$this->assertStringNotContainsString( 'On Air</span>:', $html );
+	}
+
+	/**
+	 * The chip marks the radio show on air also without its broadcast times
+	 * (ADR 0112).
+	 */
+	public function test_programs_list_chip_without_schedule() {
+		$html = $this->render_at(
+			'programs-list',
+			array(
+				'stationIndex' => 0,
+				'showSchedule' => false,
+			)
+		);
+
+		$this->assertStringContainsString( '<h2 class="wp-block-title"><span class="wp-block-radplapag-programs-list__chip">On Air</span> Morning</h2>', $html );
+		$this->assertStringNotContainsString( '<ul', $html );
+	}
+
+	/**
+	 * Programs List has a single layout, with no block styles (ADR 0112).
+	 */
+	public function test_programs_list_block_styles() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/programs-list' );
+
+		$this->assertSame( array(), $type->styles );
+	}
+
+	/**
+	 * Programs List registers its stylesheet from build/ and enqueues it when it
+	 * renders (ADR 0106).
+	 */
+	public function test_programs_list_stylesheet() {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'radplapag/programs-list' );
+
+		$this->assertSame( array( 'radplapag-programs-list-style' ), $type->style_handles );
+		$this->assertStringEndsWith( '/blocks/programs-list/build/style-index.css', wp_styles()->registered['radplapag-programs-list-style']->src );
+
+		wp_dequeue_style( 'radplapag-programs-list-style' );
+		$this->assertNotSame( '', $this->render_at( 'programs-list', array( 'stationIndex' => 0 ) ) );
+		$this->assertTrue( wp_style_is( 'radplapag-programs-list-style', 'enqueued' ) );
+	}
+
+	/**
 	 * The player block is registered with apiVersion 3, its attributes and defaults,
 	 * the shared supports plus the Interactivity API, a server render, its editor
 	 * script and its style (ADR 0096).
@@ -1047,7 +1374,15 @@ final class BlockRenderTest extends WP_UnitTestCase {
 				'type'    => 'boolean',
 				'default' => true,
 			),
+			'showLink'     => array(
+				'type'    => 'boolean',
+				'default' => true,
+			),
 			'accentColor'  => array(
+				'type'    => 'string',
+				'default' => '',
+			),
+			'onAirColor'   => array(
 				'type'    => 'string',
 				'default' => '',
 			),

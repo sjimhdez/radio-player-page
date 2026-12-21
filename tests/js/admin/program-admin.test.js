@@ -22,12 +22,12 @@ const META_BOX_HTML = readFileSync(
 function fakeMedia() {
 	const media = vi.fn( ( options ) => {
 		let attachment = null;
-		const listeners = {};
+		const listeners = { select: [], close: [] };
 		const frame = {
 			options,
 			open: vi.fn(),
 			on( event, callback ) {
-				listeners[ event ] = callback;
+				listeners[ event ].push( callback );
 			},
 			state: () => ( {
 				get: () => ( {
@@ -41,7 +41,14 @@ function fakeMedia() {
 			 */
 			select( picked ) {
 				attachment = picked;
-				listeners.select();
+				listeners.select.forEach( ( callback ) => callback() );
+			},
+
+			/**
+			 * Closes the modal, as WordPress does after a selection too.
+			 */
+			close() {
+				listeners.close.forEach( ( callback ) => callback() );
 			},
 		};
 		media.frames.push( frame );
@@ -49,6 +56,51 @@ function fakeMedia() {
 	} );
 	media.frames = [];
 	return media;
+}
+
+/**
+ * Core MediaElement stand-in: `wp.mediaelement.initialize()` wraps each
+ * `.wp-audio-shortcode` in a `.mejs-container` and registers a player in
+ * `window.mejs.players`; `wp.media.mixin` removes them as core does.
+ *
+ * @param {Object} wp `window.wp`, with a fake media.
+ * @return {Object} The same `wp`, with `mediaelement` and `media.mixin`.
+ */
+function withMediaElement( wp ) {
+	const players = {};
+	let next = 0;
+	globalThis.mejs = { players };
+	wp.mediaelement = {
+		initialize: vi.fn( () => {
+			document
+				.querySelectorAll( '.wp-audio-shortcode' )
+				.forEach( ( node ) => {
+					if ( node.closest( '.mejs-container' ) ) {
+						return;
+					}
+					const container = document.createElement( 'div' );
+					container.className = 'mejs-container';
+					node.replaceWith( container );
+					container.append( node );
+					const id = `mep_${ next++ }`;
+					players[ id ] = { id, node, container, pause: vi.fn() };
+				} );
+		} ),
+	};
+	wp.media.mixin = {
+		removePlayer: vi.fn( ( player ) => {
+			player.node.remove();
+			delete players[ player.id ];
+			player.container.remove();
+		} ),
+		removeAllPlayers() {
+			Object.values( players ).forEach( ( player ) => {
+				player.pause();
+				this.removePlayer( player );
+			} );
+		},
+	};
+	return wp;
 }
 
 /**
@@ -110,6 +162,17 @@ async function mountProgramAdmin( globals = {} ) {
 		},
 
 		/**
+		 * URL the welcome audio preview keeps for the admin JS (ADR 0100).
+		 *
+		 * @return {string|null} `data-audio-url`, or null without it.
+		 */
+		audioUrl() {
+			return document
+				.querySelector( '.radplapag-station-audio-preview' )
+				.getAttribute( 'data-audio-url' );
+		},
+
+		/**
 		 * Clicks a button of a wrapper.
 		 *
 		 * @param {HTMLElement} wrapper Wrapper element.
@@ -126,7 +189,19 @@ const ORIGIN = '{{ORIGIN}}';
 afterEach( () => {
 	delete globalThis.wp;
 	delete globalThis.jQuery;
+	delete globalThis.mejs;
 } );
+
+const HELLO = 'https://example.test/hello.mp3';
+
+/**
+ * The audio element of the preview (ADR 0100).
+ *
+ * @param {string} url Audio URL, as it is in the HTML.
+ * @return {string} HTML.
+ */
+const audioHtml = ( url ) =>
+	`<audio class="wp-audio-shortcode" controls="" preload="metadata" src="${ url }" style="width: 100%;"></audio>`;
 
 describe( 'program-admin.js: image selector', () => {
 	it( 'opens an image frame for one attachment', async () => {
@@ -217,10 +292,7 @@ describe( 'program-admin.js: welcome audio selector', () => {
 		screen.click( screen.logo, 'select' );
 		screen.click( screen.audio, 'select' );
 
-		screen.media.frames[ 1 ].select( {
-			id: 504,
-			url: 'https://example.test/hello.mp3',
-		} );
+		screen.media.frames[ 1 ].select( { id: 504, url: HELLO } );
 
 		expect( screen.media ).toHaveBeenCalledTimes( 2 );
 		expect( screen.media.frames[ 1 ].options ).toEqual( {
@@ -229,10 +301,42 @@ describe( 'program-admin.js: welcome audio selector', () => {
 		} );
 		expect( screen.state( screen.audio ) ).toEqual( {
 			id: '504',
-			preview:
-				'<audio controls="" src="https://example.test/hello.mp3"></audio>',
+			preview: audioHtml( HELLO ),
 			removeShown: true,
 		} );
+		expect( screen.audioUrl() ).toBe( HELLO );
+	} );
+
+	it( 'turns the picked audio into a MediaElement player', async () => {
+		const wp = withMediaElement( { media: fakeMedia() } );
+		const screen = await mountProgramAdmin( { wp } );
+		wp.mediaelement.initialize();
+		screen.click( screen.audio, 'select' );
+
+		screen.media.frames[ 0 ].select( { id: 504, url: HELLO } );
+
+		expect( screen.state( screen.audio ).preview ).toBe(
+			`<div class="mejs-container">${ audioHtml( HELLO ) }</div>`
+		);
+		expect( screen.audioUrl() ).toBe( HELLO );
+		expect( wp.mediaelement.initialize ).toHaveBeenCalledTimes( 2 );
+		expect( Object.keys( globalThis.mejs.players ) ).toEqual( [ 'mep_1' ] );
+	} );
+
+	it( 'pauses and removes the player it replaces', async () => {
+		const wp = withMediaElement( { media: fakeMedia() } );
+		const screen = await mountProgramAdmin( { wp } );
+		wp.mediaelement.initialize();
+		const before = globalThis.mejs.players.mep_0;
+		screen.click( screen.audio, 'select' );
+
+		screen.media.frames[ 0 ].select( { id: 504, url: HELLO } );
+
+		expect( before.pause ).toHaveBeenCalledTimes( 1 );
+		expect( wp.media.mixin.removePlayer ).toHaveBeenCalledWith( before );
+		expect( document.querySelectorAll( '.mejs-container' ) ).toHaveLength(
+			1
+		);
 	} );
 
 	it( 'removes the audio', async () => {
@@ -245,6 +349,90 @@ describe( 'program-admin.js: welcome audio selector', () => {
 			preview: '',
 			removeShown: false,
 		} );
+		expect( screen.audioUrl() ).toBeNull();
+	} );
+
+	it( 'pauses and removes the MediaElement player with the audio', async () => {
+		const wp = withMediaElement( { media: fakeMedia() } );
+		const screen = await mountProgramAdmin( { wp } );
+		wp.mediaelement.initialize();
+		const player = globalThis.mejs.players.mep_0;
+
+		screen.click( screen.audio, 'remove' );
+
+		expect( player.pause ).toHaveBeenCalledTimes( 1 );
+		expect( wp.media.mixin.removePlayer ).toHaveBeenCalledWith( player );
+		expect( screen.state( screen.audio ).preview ).toBe( '' );
+		expect( globalThis.mejs.players ).toEqual( {} );
+		expect( screen.audioUrl() ).toBeNull();
+	} );
+} );
+
+describe( 'program-admin.js: welcome audio after the media library', () => {
+	/**
+	 * Mounts the screen with MediaElement, its player initialized as on page
+	 * load, and opens the frame of the given wrapper.
+	 *
+	 * @param {string} opener `logo` or `audio`.
+	 * @return {Promise<Object>} Screen helpers, with `wp`.
+	 */
+	async function openWithPlayer( opener ) {
+		const wp = withMediaElement( { media: fakeMedia() } );
+		const screen = await mountProgramAdmin( { wp } );
+		wp.mediaelement.initialize();
+		screen.click( screen[ opener ], 'select' );
+		return { ...screen, wp };
+	}
+
+	it.each( [ 'logo', 'audio' ] )(
+		'repaints the player that a click in the %s frame destroyed',
+		async ( opener ) => {
+			const screen = await openWithPlayer( opener );
+			// Attachment details call removeAllPlayers() on any click.
+			screen.wp.media.mixin.removeAllPlayers();
+
+			screen.media.frames[ 0 ].close();
+
+			expect( screen.state( screen.audio ).preview ).toBe(
+				`<div class="mejs-container">${ audioHtml(
+					`${ ORIGIN }/wp-content/uploads/intro.mp3`
+				) }</div>`
+			);
+			expect( Object.keys( globalThis.mejs.players ) ).toHaveLength( 1 );
+		}
+	);
+
+	it( 'keeps a live player as it is', async () => {
+		const screen = await openWithPlayer( 'logo' );
+		const player = globalThis.mejs.players.mep_0;
+
+		screen.media.frames[ 0 ].close();
+
+		expect( globalThis.mejs.players ).toEqual( { mep_0: player } );
+		expect( screen.wp.mediaelement.initialize ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps the picked audio after the frame closes', async () => {
+		const screen = await openWithPlayer( 'audio' );
+		screen.wp.media.mixin.removeAllPlayers();
+		screen.media.frames[ 0 ].select( { id: 504, url: HELLO } );
+
+		screen.media.frames[ 0 ].close();
+
+		expect( screen.state( screen.audio ).preview ).toBe(
+			`<div class="mejs-container">${ audioHtml( HELLO ) }</div>`
+		);
+	} );
+
+	it( 'leaves the preview empty without an audio', async () => {
+		const screen = await openWithPlayer( 'logo' );
+		screen.click( screen.audio, 'remove' );
+		screen.click( screen.logo, 'select' );
+
+		screen.media.frames[ 0 ].close();
+
+		expect( screen.state( screen.audio ).preview ).toBe( '' );
+		expect( screen.audioUrl() ).toBeNull();
 	} );
 } );
 
