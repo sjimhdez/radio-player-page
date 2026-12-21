@@ -127,8 +127,8 @@ final class BlockAuditTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * K49: now playing prints «On Air: » before the program name with and without a
-	 * player page, as «Up Next: » and the schedule block do.
+	 * K49: now playing prints the «On Air» label before the program name with and
+	 * without a player page (the chip of ADR 0110).
 	 */
 	public function test_now_playing_without_player_page_keeps_the_on_air_label() {
 		$f       = $this->factory_rpp;
@@ -153,8 +153,10 @@ final class BlockAuditTest extends WP_UnitTestCase {
 				$with_page    = self::render( 'now-playing', array( 'stationIndex' => 0 ) );
 				$without_page = self::render( 'now-playing', array( 'stationIndex' => 1 ) );
 
-				$this->assertStringContainsString( 'On Air: <strong>Show</strong>', $with_page );
-				$this->assertStringContainsString( 'On Air: <strong>Show</strong>', $without_page );
+				foreach ( array( $with_page, $without_page ) as $html ) {
+					$this->assertStringContainsString( '<span class="wp-block-radplapag-now-playing__chip">On Air</span>', $html );
+					$this->assertStringContainsString( '>Show</', $html );
+				}
 				$this->assertStringNotContainsString( 'href=', $without_page );
 			}
 		);
@@ -193,7 +195,8 @@ final class BlockAuditTest extends WP_UnitTestCase {
 				$now_playing = self::render( 'now-playing' );
 				$schedule    = self::render( 'schedule' );
 
-				$this->assertStringContainsString( 'On Air: <strong>Show</strong>', $now_playing );
+				$this->assertStringContainsString( '<span class="wp-block-radplapag-now-playing__chip">On Air</span>', $now_playing );
+				$this->assertStringContainsString( '>Show</h2>', $now_playing );
 				$this->assertStringNotContainsString( 'href=', $now_playing );
 				$this->assertStringContainsString( 'Show', $schedule );
 				$this->assertStringNotContainsString( 'href=', $schedule );

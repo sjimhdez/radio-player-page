@@ -1,0 +1,8 @@
+// Notice of the editor preview when nothing is on air; the front end prints
+// nothing (ADR 0106).
+
+.wp-block-radplapag-now-playing.is-empty > .wp-block-group {
+	border: 1px dashed currentColor;
+	opacity: 0.6;
+	padding: 1em;
+}

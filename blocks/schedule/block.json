@@ -2,12 +2,13 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "radplapag/schedule",
-  "version": "1.0.0",
+  "version": "3.9.0",
   "title": "RPP: Weekly Schedule",
   "category": "widgets",
   "description": "Display the weekly schedule of a radio station.",
   "textdomain": "radio-player-page",
   "editorScript": "file:./build/index.js",
+  "style": "file:./build/style-index.css",
   "attributes": {
     "stationId": {
       "type": "number",
@@ -32,6 +33,10 @@
     "headingLevel": {
       "type": "number",
       "default": 2
+    },
+    "onAirColor": {
+      "type": "string",
+      "default": ""
     }
   },
   "supports": {

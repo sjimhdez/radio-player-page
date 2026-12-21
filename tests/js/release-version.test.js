@@ -148,6 +148,17 @@ describe( 'release version', () => {
 		expect( new Set( versions ) ).toEqual( new Set( [ header ] ) );
 	} );
 
+	// ADR 0109: core versions the block stylesheets with the block.json version,
+	// so a release that changes their CSS must change it too.
+	it.each( [ 'schedule', 'programs-list', 'now-playing', 'player' ] )(
+		'matches the version of blocks/%s/block.json',
+		( block ) => {
+			expect(
+				JSON.parse( read( `blocks/${ block }/block.json` ) ).version
+			).toBe( header );
+		}
+	);
+
 	it( 'matches every version literal of the admin enqueues', () => {
 		const versions = [
 			...enqueueVersions( 'admin/admin.php' ),

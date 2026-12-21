@@ -1,0 +1,184 @@
+// Weekly Schedule block, from the family of the Radio Player and On Air blocks
+// (ADR 0111), on the front end and in the editor preview. It takes the colors of
+// the theme: only the «On Air» chip has its own. Selectors carry the block class
+// and no ID or !important, so the theme and the color, typography and spacing
+// controls of the block can override them (ADR 0106). Text sizes go in em, so
+// they follow the font size of the block.
+
+// The red of the «On Air» chip, as the Radio Player block (ADR 0099).
+$radplapag-schedule-on-air: #f44336;
+
+// With a background chosen in the panel, a card, as core does with a group with
+// background; without one, aligned with the content. :where() leaves the padding
+// to the block control and to the theme (theme.json), as core.
+:where(.wp-block-radplapag-schedule.has-background) {
+	padding: 16px;
+	border-radius: 8px;
+}
+
+.wp-block-radplapag-schedule {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 1em;
+	overflow-wrap: anywhere;
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	a:hover,
+	a:focus-visible {
+		text-decoration: underline;
+	}
+
+	> .wp-block-radplapag-schedule__day {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625em;
+		min-width: 0;
+		padding: 0;
+
+		// As the descriptions: Twenty Twenty spaces groups 40px (ADR 0111).
+		&:not(#radplapag-schedule) {
+			margin: 0;
+		}
+	}
+
+	// A line between the days of the list.
+	> .wp-block-radplapag-schedule__day + .wp-block-radplapag-schedule__day {
+		padding-top: 1em;
+		border-top: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+
+		// A gray line for browsers without color-mix(): they drop the whole
+		// shorthand, style and width included. The minifier would merge a fallback
+		// declared just before it.
+		@supports not (color: color-mix(in srgb, red, blue)) {
+			border-top: 1px solid rgba(128, 128, 128, 0.3);
+		}
+	}
+
+	// The day, as the «Up Next» label of On Air. The theme styles headings with
+	// its own font, sizes and margins.
+	> .wp-block-radplapag-schedule__day > .wp-block-heading {
+		margin: 0;
+		color: inherit;
+		font-family: inherit;
+		font-size: 0.75em;
+		font-weight: 700;
+		line-height: inherit;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		opacity: 0.75;
+	}
+
+	.wp-block-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	// A radio show: the time slot to the left of the name and its descriptions.
+	.wp-block-radplapag-schedule__slot {
+		display: grid;
+		grid-template-columns: 6.5em minmax(0, 1fr);
+		column-gap: 0.75em;
+		row-gap: 0.125em;
+		align-items: baseline;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		> * {
+			grid-column: 2;
+			margin: 0;
+		}
+	}
+
+	.wp-block-radplapag-schedule__time {
+		grid-column: 1;
+		grid-row: 1;
+		font-size: 0.875em;
+		font-variant-numeric: tabular-nums;
+		opacity: 0.75;
+	}
+
+	.wp-block-radplapag-schedule__name {
+		font-weight: 700;
+	}
+
+	.wp-block-radplapag-schedule__rerun {
+		font-size: 0.8em;
+		font-weight: 400;
+		opacity: 0.75;
+	}
+
+	.wp-block-radplapag-schedule__description {
+		padding: 0;
+
+		// Classic themes space groups with long selectors (Twenty Twenty:
+		// .wp-block-group:not(.alignwide):not(…)…, 40px); as the image of On Air, an ID
+		// nobody uses outranks them, only for the margin (ADR 0111).
+		&:not(#radplapag-schedule) {
+			margin: 0;
+		}
+
+		> p {
+			margin: 0;
+			font-size: 0.875em;
+			opacity: 0.75;
+		}
+	}
+
+	// The radio show on air, on a band of the text color.
+	.wp-block-radplapag-schedule__slot.is-live {
+		margin: 0 -0.5em;
+		padding: 0.5em;
+		border-radius: 4px;
+		// A gray first, for browsers without color-mix().
+		background-color: rgba(128, 128, 128, 0.08);
+		background-color: color-mix(in srgb, currentcolor 4%, transparent);
+	}
+
+	// The «On Air» chip of the Radio Player block: outlined in red, with a dot, bold
+	// and in capitals. On a light background it has little contrast (#114).
+	.wp-block-radplapag-schedule__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375em;
+		padding: 0 0.5em;
+		border: 1px solid
+			var(--radplapag-schedule-on-air, $radplapag-schedule-on-air);
+		border-radius: 1em;
+		color: var(--radplapag-schedule-on-air, $radplapag-schedule-on-air);
+		font-size: 0.65em;
+		font-weight: 700;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		vertical-align: 0.15em;
+
+		&::before {
+			content: "";
+			flex: none;
+			width: 0.5em;
+			height: 0.5em;
+			border-radius: 50%;
+			background-color: currentcolor;
+		}
+	}
+
+	// Editor preview: ServerSideRender prints the card inside the block wrapper,
+	// which already is the card, with the colors and spacing of the block controls
+	// and its style class. Neither the div of ServerSideRender (index.js) nor the
+	// inner card make a box: the days are items of the wrapper.
+	.wp-block-radplapag-schedule__preview,
+	.wp-block-radplapag-schedule {
+		display: contents;
+		color: inherit;
+	}
+}

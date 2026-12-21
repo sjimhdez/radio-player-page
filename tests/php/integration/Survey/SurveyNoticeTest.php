@@ -183,7 +183,8 @@ final class SurveyNoticeTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The admin_notices callback prints the notice for the current time.
+	 * The admin_notices callback prints the notice for the current time, through kses.
+	 * Kses may reorder the attributes (WP 7.2), so the expected markup goes through it too.
 	 */
 	public function test_callback_prints_the_notice_for_now() {
 		update_option( 'radplapag_survey_since', time() - 3 * 86400, true );
@@ -192,7 +193,13 @@ final class SurveyNoticeTest extends WP_UnitTestCase {
 		radplapag_survey_admin_notice();
 		$printed = (string) ob_get_clean();
 
-		$this->assertSame( Survey_Notice::notice( time() ), $printed );
+		$this->assertSame( wp_kses_post( Survey_Notice::notice( time() ) ), $printed );
+		// Kses keeps what the dismissal script and the link need, in any order.
+		$this->assertStringContainsString( 'data-nonce="', $printed );
+		$this->assertStringContainsString( 'href="' . Survey_Window::URL . '"', $printed );
+		$this->assertStringContainsString( 'target="_blank"', $printed );
+		$this->assertStringContainsString( 'rel="noopener noreferrer"', $printed );
+		$this->assertStringContainsString( 'class="screen-reader-text"', $printed );
 	}
 
 	/**

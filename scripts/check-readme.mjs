@@ -68,7 +68,8 @@ const RULES = {
 	'RM-76': { severity: 'warning', source: 'SG' },
 };
 
-const SIZE_LIMIT = 10240;
+// wordpress.org recommends 10k; the project allows 12k (ADR 0116).
+const SIZE_LIMIT = 12288;
 
 // Headers the directory parser reads (P 126–138), lower case.
 const VALID_HEADERS = [
@@ -1101,7 +1102,7 @@ export function checkReadme( text, { pluginHeader = '' } = {} ) {
 			violation(
 				'RM-44',
 				1,
-				`The readme is ${ bytes } bytes; keep it under ${ SIZE_LIMIT } (10k).`
+				`The readme is ${ bytes } bytes; keep it under ${ SIZE_LIMIT } (12k).`
 			)
 		);
 	}

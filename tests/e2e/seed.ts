@@ -62,7 +62,15 @@ export type SeedUrlKey =
 	| 'player-block-mp3'
 	| 'player-block-two'
 	| 'player-block-vertical'
-	| 'player-block-horizontal';
+	| 'player-block-horizontal'
+	| 'player-block-options'
+	| 'player-block-colors'
+	| 'rotation'
+	| 'now-playing-layout'
+	| 'blocks-on-air-color'
+	| 'blocks-on-air-color-themed'
+	| 'schedule-layout'
+	| 'programs-list-layout';
 
 export interface Seed {
 	/** The dev station of scripts/fixtures/seed.php. */

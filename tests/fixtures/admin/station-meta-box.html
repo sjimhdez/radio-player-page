@@ -89,10 +89,10 @@
 			<p class="description">An MP3 that plays once before the live stream, the first time a listener presses Play. It cannot be paused or skipped.</p>
 			<div class="radplapag-station-audio-wrapper">
 				<input type="hidden" name="radplapag_station_intro_audio_id" value="403" class="radplapag-station-audio-id">
-				<div class="radplapag-station-audio-preview">
-											<audio controls src="{{ORIGIN}}/wp-content/uploads/intro.mp3"></audio>
-									</div>
-				<button type="button" class="button radplapag-station-audio-select">Select Audio</button>
+													<div class="radplapag-station-audio-preview" data-audio-url="{{ORIGIN}}/wp-content/uploads/intro.mp3">
+						<audio class="wp-audio-shortcode" controls preload="metadata" src="{{ORIGIN}}/wp-content/uploads/intro.mp3" style="width: 100%;"></audio>
+					</div>
+								<button type="button" class="button radplapag-station-audio-select">Select Audio</button>
 				<button type="button" class="button radplapag-station-audio-remove" >Remove Audio</button>
 			</div>
 		</div>

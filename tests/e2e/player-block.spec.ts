@@ -580,6 +580,30 @@ test.describe( 'player block: accessibility', () => {
 		expect( await animation( '::before' ) ).toBe( 'none' );
 	} );
 
+	// ADR 0107: the hovers fade without the preference and change at once with it.
+	test( 'does not fade the hovers with prefers-reduced-motion', async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		await openBlockPage( page, 'player-block-mp3' );
+		const durations = await card( page ).root.evaluate( ( element ) => {
+			const of = ( part: string, pseudo?: string ) =>
+				getComputedStyle(
+					element.querySelector(
+						`.wp-block-radplapag-player__${ part }`
+					)!,
+					pseudo
+				).transitionDuration;
+			return [
+				of( 'button' ),
+				of( 'link' ),
+				of( 'image-icon' ),
+				of( 'image-icon', '::after' ),
+			];
+		} );
+		expect( durations ).toEqual( [ '0s', '0s', '0s', '0s' ] );
+	} );
+
 	test( 'animates the indicators without the preference', async ( {
 		page,
 	} ) => {
@@ -728,7 +752,7 @@ test.describe( 'player block: card design', () => {
 		} );
 	}
 
-	test( 'keeps the horizontal card with a 64px image to the left and no 320px cap', async ( {
+	test( 'keeps the horizontal card with a 64px image and button and no 320px cap', async ( {
 		page,
 	} ) => {
 		await page.setViewportSize( { width: 1280, height: 900 } );
@@ -757,8 +781,8 @@ test.describe( 'player block: card design', () => {
 		expect( sizes.infoLeft ).toBeGreaterThan( sizes.imageRight );
 		expect( sizes.infoTop ).toBeLessThan( sizes.imageBottom );
 		const box = ( await button.boundingBox() )!;
-		expect( box.width ).toBe( 48 );
-		expect( box.height ).toBe( 48 );
+		expect( box.width ).toBe( 64 );
+		expect( box.height ).toBe( 64 );
 	} );
 
 	for ( const slug of [
@@ -791,4 +815,283 @@ test.describe( 'player block: card design', () => {
 			expect( gap ).toBeLessThanOrEqual( 10 );
 		} );
 	}
+} );
+
+// ADR 0114: the card takes the background and the text of the theme, and is a
+// box (padding and radius) only with a chosen background. The Play icon is black
+// or white by the accent, and the button has no border.
+test.describe( 'player block: theme colors', () => {
+	/**
+	 * The colors and the box of a card, and the text color around it.
+	 *
+	 * @param root The card.
+	 */
+	function layoutOf( root: Locator ) {
+		return root.evaluate( ( element ) => {
+			const style = getComputedStyle( element );
+			return {
+				color: style.color,
+				parentColor: getComputedStyle( element.parentElement! ).color,
+				background: style.backgroundColor,
+				padding: style.paddingTop,
+				radius: style.borderTopLeftRadius,
+			};
+		} );
+	}
+
+	for ( const slug of [
+		'player-block-mp3',
+		'player-block-horizontal',
+	] as const ) {
+		test( `has no background, padding or radius of its own and the text of the theme: ${ slug }`, async ( {
+			page,
+		} ) => {
+			await openBlockPage( page, slug );
+			const layout = await layoutOf( card( page ).root );
+			expect( layout.background ).toBe( 'rgba(0, 0, 0, 0)' );
+			expect( layout.color ).toBe( layout.parentColor );
+			expect( layout.padding ).toBe( '0px' );
+			expect( layout.radius ).toBe( '0px' );
+		} );
+	}
+
+	test( 'is a box only with a chosen background', async ( { page } ) => {
+		await openBlockPage( page, 'player-block-colors' );
+
+		const textOnly = await layoutOf( card( page, 0 ).root );
+		expect( textOnly.color ).toBe( 'rgb(26, 26, 26)' );
+		expect( textOnly.background ).toBe( 'rgba(0, 0, 0, 0)' );
+		expect( textOnly.padding ).toBe( '0px' );
+		expect( textOnly.radius ).toBe( '0px' );
+
+		const backgroundOnly = await layoutOf( card( page, 1 ).root );
+		expect( backgroundOnly.background ).toBe( 'rgb(240, 240, 240)' );
+		expect( backgroundOnly.color ).toBe( backgroundOnly.parentColor );
+		expect( backgroundOnly.padding ).toBe( '16px' );
+		expect( backgroundOnly.radius ).toBe( '8px' );
+
+		const dark = await layoutOf( card( page, 2 ).root );
+		expect( dark.background ).toBe( 'rgb(18, 18, 18)' );
+		expect( dark.color ).toBe( 'rgb(255, 255, 255)' );
+		expect( dark.padding ).toBe( '16px' );
+		expect( dark.radius ).toBe( '8px' );
+	} );
+
+	test( 'paints the icon, the pause bars and the spinner black or white by the accent', async ( {
+		page,
+	} ) => {
+		await openBlockPage( page, 'player-block-colors' );
+
+		// The states come from the classes of the button, set here without playing.
+		const icons = ( index: number ) =>
+			card( page, index ).button.evaluate( ( button ) => {
+				const icon = button.querySelector(
+					'.wp-block-radplapag-player__icon'
+				)!;
+				const play = getComputedStyle( icon ).backgroundColor;
+				button.classList.add( 'is-playing' );
+				const pause = getComputedStyle( icon ).backgroundColor;
+				button.classList.replace( 'is-playing', 'is-connecting' );
+				const spinner = getComputedStyle(
+					button,
+					'::after'
+				).borderTopColor;
+				button.classList.remove( 'is-connecting' );
+				return { play, pause, spinner };
+			} );
+
+		const black = 'rgb(0, 0, 0)';
+		const white = 'rgb(255, 255, 255)';
+		expect( await icons( 0 ) ).toEqual( {
+			play: black,
+			pause: black,
+			spinner: black,
+		} );
+		expect( await icons( 3 ) ).toEqual( {
+			play: white,
+			pause: white,
+			spinner: white,
+		} );
+	} );
+
+	for ( const [ slug, indexes ] of [
+		[ 'player-block-mp3', [ 0 ] ],
+		[ 'player-block-colors', [ 0, 2 ] ],
+	] as const ) {
+		test( `keeps the 64px button without a border, with and without colors: ${ slug }`, async ( {
+			page,
+		} ) => {
+			await openBlockPage( page, slug );
+			for ( const index of indexes ) {
+				const { button } = card( page, index );
+				await expect( button ).toHaveCSS( 'border-top-width', '0px' );
+				const box = ( await button.boundingBox() )!;
+				expect( box.width ).toBe( 64 );
+				expect( box.height ).toBe( 64 );
+			}
+		} );
+	}
+} );
+
+// A7 of spec 0043: the font size, colors and padding of the block panel go to
+// the card, and the lines in em follow the chosen size. The editor preview has
+// its own test in blocks.spec.ts.
+test.describe( 'player block: panel options', () => {
+	test( 'applies the font size, colors and padding of the block panel', async ( {
+		page,
+	} ) => {
+		await openBlockPage( page, 'player-block-options' );
+		const { root } = card( page );
+
+		await expect( root ).toHaveCSS( 'color', 'rgb(26, 26, 26)' );
+		// The texts and the link take it too; the chip keeps its red.
+		for ( const part of [ 'name', 'on-air', 'link' ] ) {
+			await expect(
+				root.locator( `.wp-block-radplapag-player__${ part }` )
+			).toHaveCSS( 'color', 'rgb(26, 26, 26)' );
+		}
+		await expect( root ).toHaveCSS(
+			'background-color',
+			'rgb(240, 240, 240)'
+		);
+		for ( const side of [ 'top', 'right', 'bottom', 'left' ] ) {
+			await expect( root ).toHaveCSS( `padding-${ side }`, '40px' );
+		}
+		// The theme may make the 24px fluid (clamp), smaller in a narrow canvas;
+		// the line of the radio show stays 0.75em of the card.
+		const sizes = await root.evaluate( ( element ) => ( {
+			card: parseFloat( getComputedStyle( element ).fontSize ),
+			onAir: parseFloat(
+				getComputedStyle(
+					element.querySelector(
+						'.wp-block-radplapag-player__on-air'
+					)!
+				).fontSize
+			),
+		} ) );
+		expect( sizes.card ).toBeGreaterThan( 20 );
+		expect( sizes.card ).toBeLessThanOrEqual( 24 );
+		expect( sizes.onAir ).toBeCloseTo( sizes.card * 0.75, 1 );
+	} );
+} );
+
+// ADR 0113: the chip takes the On Air color of the block panel; without one, the red.
+test.describe( 'player block: On Air color', () => {
+	test( 'paints the text, border and dot of the chip with the chosen color', async ( {
+		page,
+	} ) => {
+		await openBlockPage( page, 'blocks-on-air-color' );
+		const chip = card( page ).root.locator(
+			'.wp-block-radplapag-player__chip'
+		);
+		await expect( chip ).toBeVisible();
+		await expect( chip ).toHaveCSS( 'color', 'rgb(0, 229, 255)' );
+		await expect( chip ).toHaveCSS(
+			'border-top-color',
+			'rgb(0, 229, 255)'
+		);
+		expect(
+			await chip.evaluate(
+				( element ) =>
+					getComputedStyle( element, '::before' ).backgroundColor
+			)
+		).toBe( 'rgb(0, 229, 255)' );
+	} );
+
+	test( 'keeps the red without a chosen color', async ( { page } ) => {
+		await openBlockPage( page, 'player-block-options' );
+		const chip = card( page ).root.locator(
+			'.wp-block-radplapag-player__chip'
+		);
+		await expect( chip ).toHaveCSS( 'color', 'rgb(244, 67, 54)' );
+		await expect( chip ).toHaveCSS(
+			'border-top-color',
+			'rgb(244, 67, 54)'
+		);
+	} );
+} );
+
+// ADR 0107: with the link to the player page, the image links there too, as a
+// shortcut for the pointer.
+test.describe( 'player block: image link', () => {
+	test( 'darkens the image on hover, shows the icon and opens the player page in a new tab', async ( {
+		page,
+		context,
+	} ) => {
+		await openBlockPage( page, 'player-block-mp3' );
+		const { root } = card( page );
+		const image = root.locator( '.wp-block-radplapag-player__image-link' );
+		const overlay = image.locator(
+			'.wp-block-radplapag-player__image-icon'
+		);
+		const href = await root
+			.locator( '.wp-block-radplapag-player__link' )
+			.getAttribute( 'href' );
+		await expect( image ).toHaveAttribute( 'href', href! );
+		await expect( image ).toHaveAttribute( 'target', '_blank' );
+
+		const iconOpacity = () =>
+			overlay.evaluate(
+				( element ) => getComputedStyle( element, '::after' ).opacity
+			);
+		await expect( overlay ).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0)'
+		);
+		expect( await iconOpacity() ).toBe( '0' );
+		await image.hover();
+		await expect( overlay ).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0.5)'
+		);
+		await expect.poll( iconOpacity ).toBe( '1' );
+
+		const [ tab ] = await Promise.all( [
+			context.waitForEvent( 'page' ),
+			image.click(),
+		] );
+		expect( tab.url() ).toBe( href );
+		await tab.close();
+		// The click focuses the link: the outline of a theme for :focus (Twenty
+		// Twenty-Four) does not show around the image.
+		await expect( image ).toBeFocused();
+		await expect( image ).toHaveCSS( 'outline-style', 'none' );
+	} );
+
+	test( 'keeps the image link out of the tab order and of the accessibility tree', async ( {
+		page,
+	} ) => {
+		await openBlockPage( page, 'player-block-mp3' );
+		const { root } = card( page );
+		const image = root.locator( '.wp-block-radplapag-player__image-link' );
+
+		await expect( image ).toHaveAttribute( 'tabindex', '-1' );
+		await expect( image ).toHaveAttribute( 'aria-hidden', 'true' );
+		// The named icon after the button is the only link to the player page.
+		await expect( root.getByRole( 'link' ) ).toHaveCount( 1 );
+		await expect( root.getByRole( 'link' ) ).toHaveAccessibleName(
+			'Open player page (opens in a new tab)'
+		);
+	} );
+
+	// WebKit does not tab to links by default, as Safari.
+	test( 'tabs from the button to the named link without stopping on the image', async ( {
+		page,
+		browserName,
+	} ) => {
+		test.skip( browserName === 'webkit', 'WebKit does not tab to links' );
+		await openBlockPage( page, 'player-block-mp3' );
+		const { root, button } = card( page );
+		const link = root.locator( '.wp-block-radplapag-player__link' );
+
+		await button.focus();
+		await page.keyboard.press( 'Tab' );
+		await expect( link ).toBeFocused();
+		await page.keyboard.press( 'Shift+Tab' );
+		await expect( button ).toBeFocused();
+		await page.keyboard.press( 'Shift+Tab' );
+		await expect(
+			root.locator( '.wp-block-radplapag-player__image-link' )
+		).not.toBeFocused();
+	} );
 } );

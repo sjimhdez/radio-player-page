@@ -4,13 +4,11 @@
 // Sizes go in px, not rem: some themes set html { font-size: 62.5% } on the front
 // (Twenty Twenty) and not in the editor, so a rem changes from one to the other.
 
-// Default background of the card; tests/js/player-block-contrast.test.js reads it
-// to check the eight accents against it (WCAG 1.4.11).
-$radplapag-player-background: #121212;
-$radplapag-player-text: #fff;
 // The red of the «On Air» chip of the player (error.main of the MUI dark mode),
-// also checked by that test (ADR 0099).
+// the default of the On Air color of the panel (ADR 0099 and 0113).
 $radplapag-player-on-air: #f44336;
+// The easing of the hover of the player page (MUI easeInOut).
+$radplapag-player-hover-easing: cubic-bezier(0.4, 0, 0.2, 1);
 
 // Hidden to the eye, still read by screen readers.
 // The icon of the link to the player page.
@@ -26,6 +24,15 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 	white-space: nowrap;
 }
 
+// The card takes the background and the text of the theme (ADR 0114). With a
+// background chosen in the panel, a box, as core does with a group with
+// background; without one, aligned with the content. :where() leaves the padding
+// to the block control and to the theme (theme.json), as core.
+:where(.wp-block-radplapag-player.has-background) {
+	padding: 16px;
+	border-radius: 8px;
+}
+
 .wp-block-radplapag-player {
 	box-sizing: border-box;
 	display: flex;
@@ -33,10 +40,6 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 	// When the text grows, the image and the buttons stay at the top.
 	align-items: flex-start;
 	gap: 8px 16px;
-	padding: 16px;
-	border-radius: 8px;
-	background-color: $radplapag-player-background;
-	color: $radplapag-player-text;
 
 	.wp-block-radplapag-player__image {
 		flex: none;
@@ -54,6 +57,77 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 			height: var(--radplapag-player-image-height, 64px);
 			border-radius: 4px;
 			object-fit: cover;
+		}
+	}
+
+	// With the link to the player page, the image links there too (ADR 0107): on
+	// hover it darkens and shows the icon of the link in the middle.
+	.wp-block-radplapag-player__image-link {
+		position: relative;
+		display: block;
+		border-radius: 4px;
+	}
+
+	.wp-block-radplapag-player__image-icon {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 4px;
+		transition: background-color 150ms $radplapag-player-hover-easing;
+
+		// The rule of the card below loses to this selector.
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+
+		&::after {
+			content: "";
+			width: 24px;
+			height: 24px;
+			opacity: 0;
+			transition: opacity 150ms $radplapag-player-hover-easing;
+
+			// The rule of the card below loses to this selector.
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
+
+			@supports (mask: url("")) {
+				background-color: #fff;
+				mask: $radplapag-player-link-icon center / contain no-repeat;
+			}
+		}
+	}
+
+	@media (hover: hover) {
+		.wp-block-radplapag-player__image-link:hover
+			.wp-block-radplapag-player__image-icon {
+			background-color: rgb(0 0 0 / 50%);
+
+			&::after {
+				opacity: 1;
+			}
+		}
+	}
+
+	// A click focuses the link: no outline of the theme for :focus (Twenty
+	// Twenty-Four and Twenty Twenty-Five) around the image after it.
+	.wp-block-radplapag-player__image-link:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.wp-block-radplapag-player__image-link:focus-visible {
+		outline: 2px solid currentcolor;
+		outline-offset: 2px;
+
+		.wp-block-radplapag-player__image-icon {
+			background-color: rgb(0 0 0 / 50%);
+
+			&::after {
+				opacity: 1;
+			}
 		}
 	}
 
@@ -97,9 +171,10 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 		align-items: center;
 		gap: 0.375em;
 		padding: 0 0.5em;
-		border: 1px solid $radplapag-player-on-air;
+		border: 1px solid
+			var(--radplapag-player-on-air, $radplapag-player-on-air);
 		border-radius: 1em;
-		color: $radplapag-player-on-air;
+		color: var(--radplapag-player-on-air, $radplapag-player-on-air);
 		font-size: 0.8125em;
 		font-weight: 700;
 		line-height: 1.6;
@@ -132,9 +207,9 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 		@include radplapag-player-visually-hidden;
 	}
 
-	// The accent circle with a dark triangle: every accent of a color scheme has
-	// at least 5:1 against black, as on the player. Classic themes style every
-	// button with long selectors (Twenty Twenty-One: button:not(:hover):not(:active)
+	// The accent circle, without a border, with the icon in black or white,
+	// whichever contrasts more with the accent (render.php, ADR 0114). Classic
+	// themes style every button with long selectors (Twenty Twenty-One: button:not(:hover):not(:active)
 	// :not(.has-background)); :not(#radplapag-player), an ID nobody uses, outranks
 	// them without !important.
 	.wp-block-radplapag-player__button:not(#radplapag-player) {
@@ -143,21 +218,37 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 48px;
-		height: 48px;
+		width: 64px;
+		height: 64px;
 		margin: 0;
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		background-color: var(
-			--radplapag-player-accent,
-			$radplapag-player-text
-		);
+		background-color: var(--radplapag-player-accent, currentcolor);
 		color: inherit;
 		cursor: pointer;
+		transition: box-shadow 150ms $radplapag-player-hover-easing;
+
+		// The rule of the card below loses to this selector.
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+
+		// The hover of the player page: a 96px circle of the accent at 8% around
+		// the 64px button.
+		@media (hover: hover) {
+			&:hover {
+				box-shadow: 0 0 0 16px
+					color-mix(
+						in srgb,
+						var(--radplapag-player-accent, currentcolor) 8%,
+						transparent
+					);
+			}
+		}
 
 		// The outline takes the text color of the card, which the block controls
-		// may change; the icon keeps its own black.
+		// may change.
 		&:focus-visible {
 			outline: 2px solid currentcolor;
 			outline-offset: 2px;
@@ -166,10 +257,10 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 
 	.wp-block-radplapag-player__icon {
 		display: block;
-		width: 16px;
-		height: 18px;
+		width: 22px;
+		height: 24px;
 		margin-left: 3.2px;
-		background-color: #000;
+		background-color: var(--radplapag-player-icon, #000);
 		clip-path: polygon(0 0, 100% 50%, 0 100%);
 	}
 
@@ -195,8 +286,7 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 			content: "";
 			position: absolute;
 			inset: -4px;
-			border: 2px solid
-				var(--radplapag-player-accent, $radplapag-player-text);
+			border: 2px solid var(--radplapag-player-accent, currentcolor);
 			border-radius: 50%;
 			animation: radplapag-player-pulse 2s ease-out infinite;
 
@@ -218,7 +308,7 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 			content: "";
 			position: absolute;
 			inset: 14px;
-			border: 3px solid #000;
+			border: 3px solid var(--radplapag-player-icon, #000);
 			border-right-color: transparent;
 			border-radius: 50%;
 			animation: radplapag-player-spin 1s linear infinite;
@@ -248,10 +338,30 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
-		border-radius: 4px;
+		width: 48px;
+		height: 48px;
+		// Centered on the 64px button, which the card aligns to the top.
+		margin-block: 8px;
+		border-radius: 50%;
 		color: inherit;
+		transition: background-color 150ms $radplapag-player-hover-easing;
+
+		// The rule of the card below loses to this selector.
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+
+		// The hover of the icon buttons of the player page: a circle of the text
+		// color at 8%.
+		@media (hover: hover) {
+			&:hover {
+				background-color: color-mix(
+					in srgb,
+					currentcolor 8%,
+					transparent
+				);
+			}
+		}
 
 		&:focus-visible {
 			outline: 2px solid currentcolor;
@@ -265,8 +375,8 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 	// the link keeps its name.
 	.wp-block-radplapag-player__link-icon {
 		display: block;
-		width: 18px;
-		height: 18px;
+		width: 24px;
+		height: 24px;
 
 		@supports (mask: url("")) {
 			background-color: currentcolor;
@@ -287,7 +397,7 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		justify-items: center;
-		gap: 12px 8px;
+		gap: 12px 16px;
 		text-align: center;
 
 		.wp-block-radplapag-player__image,
@@ -314,16 +424,15 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 			}
 		}
 
-		.wp-block-radplapag-player__button:not(#radplapag-player) {
-			grid-column: 2;
-			width: 64px;
-			height: 64px;
-			margin-block: 8px;
+		// The icon over the image, twice the one of the 64px image.
+		.wp-block-radplapag-player__image-icon::after {
+			width: 48px;
+			height: 48px;
 		}
 
-		.wp-block-radplapag-player__icon {
-			width: 22px;
-			height: 24px;
+		.wp-block-radplapag-player__button:not(#radplapag-player) {
+			grid-column: 2;
+			margin-block: 8px;
 		}
 
 		.wp-block-radplapag-player__link {
@@ -347,10 +456,17 @@ $radplapag-player-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 		display: contents;
 	}
 
+	// Editor preview: a click on the image selects the block and opens no tab.
+	.wp-block-radplapag-player__preview .wp-block-radplapag-player__image-link {
+		pointer-events: none;
+	}
+
 	// Editor preview: ServerSideRender prints the card inside the block wrapper,
 	// which already is the card, with the colors and spacing of the block controls.
+	// The inner card gets none of them: its texts take the color of the wrapper.
 	.wp-block-radplapag-player {
 		display: contents;
+		color: inherit;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

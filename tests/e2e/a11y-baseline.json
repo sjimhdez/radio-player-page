@@ -1,1 +1,50 @@
-{}
+{
+	"blocks page · always on air · color-contrast · .wp-block-radplapag-now-playing__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"blocks page · always on air · color-contrast · .wp-block-radplapag-programs-list__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"blocks page · always on air · color-contrast · .wp-block-radplapag-schedule__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"now-playing cards · color-contrast · .is-style-horizontal > .wp-block-radplapag-now-playing__current[data-program-id=\"*\"] > .wp-block-paragraph.wp-block-radplapag-now-playing__meta > .wp-block-radplapag-now-playing__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"now-playing cards · color-contrast · .wp-block-radplapag-now-playing:nth-child(1) > .wp-block-radplapag-now-playing__current[data-program-id=\"*\"] > .wp-block-paragraph.wp-block-radplapag-now-playing__meta > .wp-block-radplapag-now-playing__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"player block · rerun on air · color-contrast · .wp-block-radplapag-player__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	}
+}

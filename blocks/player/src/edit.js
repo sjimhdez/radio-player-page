@@ -5,6 +5,7 @@ import {
 	PanelBody,
 	ToggleControl,
 } from '@wordpress/components';
+import { useRef } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import ServerSideRender from '@wordpress/server-side-render';
 
@@ -42,9 +43,17 @@ function stationLabel( station, index ) {
  * @return {Element} Element to render.
  */
 export default function Edit( { attributes, setAttributes, clientId } ) {
-	const { stationId, stationIndex, showImage, showTitle, accentColor } =
-		attributes;
-	const blockProps = useBlockProps();
+	const {
+		stationId,
+		stationIndex,
+		showImage,
+		showTitle,
+		showLink,
+		accentColor,
+		onAirColor,
+	} = attributes;
+	const blockRef = useRef();
+	const blockProps = useBlockProps( { ref: blockRef } );
 	const stations = window.radplapagPlayerBlock?.stations || [];
 	// The station the front end shows: by ID, or by position without one.
 	const resolvedIndex =
@@ -89,6 +98,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				);
 	const showImageValue = showImage !== false;
 	const showTitleValue = showTitle !== false;
+	const showLinkValue = showLink !== false;
 
 	return (
 		<>
@@ -142,12 +152,24 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							setAttributes( { showTitle: value } )
 						}
 					/>
+					<ToggleControl
+						label={ __(
+							'Show player page link',
+							'radio-player-page'
+						) }
+						checked={ showLinkValue }
+						onChange={ ( value ) =>
+							setAttributes( { showLink: value } )
+						}
+					/>
 				</PanelBody>
 			</InspectorControls>
 			<ColorPanel
 				accentColor={ accentColor }
+				onAirColor={ onAirColor }
 				setAttributes={ setAttributes }
 				clientId={ clientId }
+				blockRef={ blockRef }
 			/>
 			<div { ...blockProps }>
 				<ServerSideRender
@@ -158,7 +180,9 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						stationIndex,
 						showImage: showImageValue,
 						showTitle: showTitleValue,
+						showLink: showLinkValue,
 						accentColor,
+						onAirColor,
 					} }
 				/>
 			</div>

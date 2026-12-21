@@ -3,7 +3,7 @@
  * E2E seeder for Radio Player Page (spec 0002, phase 2).
  *
  * Creates one page + station per e2e variant (MP3, live, cut, HLS, DASH, no
- * CORS, intro, each visualizer, minimal, entities, always on air), the pages the plugin
+ * CORS, intro, each visualizer, minimal, entities, always on air, rotation), the pages the plugin
  * must not intercept, two pages with the three blocks (the MP3 grid, and
  * the always-on-air station so that now-playing always renders) and one with a
  * schedule block saved without stationId. Every post it creates carries
@@ -266,6 +266,41 @@ function radplapag_e2e_always_on_air_schedule( array $programs ) {
 }
 
 /**
+ * Builds a grid of 10-minute slots that alternate Programs A and B all week, so
+ * by the real clock a program is always on air and the next one always starts
+ * within the 10 minutes of "Up Next" (spec 0043, A5).
+ *
+ * @param array<string, int> $programs Program IDs by letter.
+ * @return string Schedule meta value (JSON).
+ */
+function radplapag_e2e_rotation_schedule( array $programs ) {
+	$slots = array();
+	for ( $i = 0; $i < 144; $i++ ) {
+		$start   = $i * 10;
+		$end     = ( $start + 10 ) % 1440;
+		$slots[] = array(
+			'program_id' => $programs[ 0 === $i % 2 ? 'A' : 'B' ],
+			'start'      => sprintf( '%02d:%02d', intdiv( $start, 60 ), $start % 60 ),
+			'end'        => sprintf( '%02d:%02d', intdiv( $end, 60 ), $end % 60 ),
+			'is_rerun'   => false,
+		);
+	}
+
+	$days = array();
+	foreach ( array( 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday' ) as $day ) {
+		$days[ $day ] = $slots;
+	}
+
+	$schedule = radplapag_sanitize_station_schedule( $days );
+
+	if ( is_wp_error( $schedule ) ) {
+		WP_CLI::error( 'Schedule validation failed: ' . $schedule->get_error_message() );
+	}
+
+	return wp_json_encode( $schedule );
+}
+
+/**
  * Creates a station assigned to $page_id.
  *
  * @param string $title   Station title.
@@ -412,6 +447,14 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 			'meta'  => array(
 				'stream_url' => "{$media}/tone.mp3",
 				'schedule'   => radplapag_e2e_always_on_air_schedule( $programs ),
+			),
+		),
+		// Spec 0043 (A5): always a program on air and "Up Next" for now-playing.
+		'rotation'       => array(
+			'title' => 'E2E Rotation',
+			'meta'  => array(
+				'stream_url' => "{$media}/tone.mp3",
+				'schedule'   => radplapag_e2e_rotation_schedule( $programs ),
 			),
 		),
 		// ADR 0054: the name hidden from view in the player (spec 0015, H7 and H8).
@@ -609,6 +652,148 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 		);
 		radplapag_e2e_record( $key, get_permalink( $page_id ) );
 	}
+
+	// A player block with the options of its panel: font size, text and
+	// background colors and padding, as the editor saves them (A7, spec 0043).
+	$options_attributes = array(
+		'stationId' => (int) array_search( 'station-mp3', radplapag_e2e_record()['ids'], true ),
+		'style'     => array(
+			'typography' => array( 'fontSize' => '24px' ),
+			'color'      => array(
+				'text'       => '#1a1a1a',
+				'background' => '#f0f0f0',
+			),
+			'spacing'    => array(
+				'padding' => array(
+					'top'    => '40px',
+					'right'  => '40px',
+					'bottom' => '40px',
+					'left'   => '40px',
+				),
+			),
+		),
+	);
+	$options_id         = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E Player Block Options',
+			'post_content' => '<!-- wp:radplapag/player ' . wp_json_encode( $options_attributes ) . ' /-->',
+		),
+		'page-player-block-options'
+	);
+	radplapag_e2e_record( 'player-block-options', get_permalink( $options_id ) );
+
+	// The player block with the colors of the theme and with those of its panel
+	// (ADR 0114): only a text color, only a background, a dark card in the
+	// horizontal style and a dark chosen accent, which takes the white icon.
+	$colors_attributes = array( 'stationId' => $options_attributes['stationId'] );
+	$colors_id         = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E Player Block Colors',
+			'post_content' => '<!-- wp:radplapag/player ' . wp_json_encode( $colors_attributes + array( 'style' => array( 'color' => array( 'text' => '#1a1a1a' ) ) ) ) . " /-->\n\n"
+				. '<!-- wp:radplapag/player ' . wp_json_encode( $colors_attributes + array( 'style' => array( 'color' => array( 'background' => '#f0f0f0' ) ) ) ) . " /-->\n\n"
+				. '<!-- wp:radplapag/player ' . wp_json_encode(
+					$colors_attributes + array(
+						'className' => 'is-style-horizontal',
+						'style'     => array(
+							'color' => array(
+								'text'       => '#ffffff',
+								'background' => '#121212',
+							),
+						),
+					)
+				) . " /-->\n\n"
+				. '<!-- wp:radplapag/player ' . wp_json_encode( $colors_attributes + array( 'accentColor' => '#1a237e' ) ) . ' /-->',
+		),
+		'page-player-block-colors'
+	);
+	radplapag_e2e_record( 'player-block-colors', get_permalink( $colors_id ) );
+
+	// now-playing with a program on air and "Up Next": as inserted, with the
+	// options of its panel, in the horizontal style (A7 and A10, spec 0043) and with
+	// only a text or only a background color, as saved before the card.
+	$rotation_attributes = array( 'stationId' => (int) array_search( 'station-rotation', radplapag_e2e_record()['ids'], true ) );
+	$rotation_options    = $rotation_attributes + array( 'style' => $options_attributes['style'] );
+
+	$rotation_options['style']['typography']['lineHeight'] = '2';
+
+	$rotation_id = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E Now Playing Layout',
+			'post_content' => '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_attributes ) . " /-->\n\n"
+				. '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_options ) . " /-->\n\n"
+				. '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_attributes + array( 'className' => 'is-style-horizontal' ) ) . " /-->\n\n"
+				. '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_attributes + array( 'style' => array( 'color' => array( 'text' => '#1a1a1a' ) ) ) ) . " /-->\n\n"
+				. '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_attributes + array( 'style' => array( 'color' => array( 'background' => '#f0f0f0' ) ) ) ) . ' /-->',
+		),
+		'page-now-playing-layout'
+	);
+	radplapag_e2e_record( 'now-playing-layout', get_permalink( $rotation_id ) );
+
+	// The «On Air» chip with a color of its own, in the player and in now-playing (A3, spec 0044).
+	$on_air_color_id = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E On Air Color',
+			'post_content' => '<!-- wp:radplapag/player ' . wp_json_encode(
+				array(
+					'stationId'  => (int) array_search( 'station-always', radplapag_e2e_record()['ids'], true ),
+					'onAirColor' => '#00e5ff',
+				)
+			) . " /-->\n\n"
+				. '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_attributes + array( 'onAirColor' => '#00e5ff' ) ) . ' /-->',
+		),
+		'page-blocks-on-air-color'
+	);
+	radplapag_e2e_record( 'blocks-on-air-color', get_permalink( $on_air_color_id ) );
+
+	// schedule and programs-list with a chip color that passes on the light
+	// background of the theme (A3 and A6, spec 0044).
+	$on_air_themed_attributes = array(
+		'stationId'  => (int) array_search( 'station-always', radplapag_e2e_record()['ids'], true ),
+		'onAirColor' => '#b71c1c',
+	);
+	$on_air_themed_id         = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E On Air Color Themed',
+			'post_content' => '<!-- wp:radplapag/schedule ' . wp_json_encode( $on_air_themed_attributes ) . " /-->\n\n"
+				. '<!-- wp:radplapag/programs-list ' . wp_json_encode( $on_air_themed_attributes ) . ' /-->',
+		),
+		'page-blocks-on-air-color-themed'
+	);
+	radplapag_e2e_record( 'blocks-on-air-color-themed', get_permalink( $on_air_themed_id ) );
+
+	// schedule with both descriptions: as inserted and with the options of its panel (A5, A7 and A11, spec 0043).
+	$schedule_attributes = array(
+		'stationId'               => (int) array_search( 'station-mp3', radplapag_e2e_record()['ids'], true ),
+		'showExtendedDescription' => true,
+	);
+	$schedule_layout_id  = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E Schedule Layout',
+			'post_content' => '<!-- wp:radplapag/schedule ' . wp_json_encode( $schedule_attributes ) . " /-->\n\n"
+				. '<!-- wp:radplapag/schedule ' . wp_json_encode( $schedule_attributes + array( 'style' => $options_attributes['style'] ) ) . ' /-->',
+		),
+		'page-schedule-layout'
+	);
+	radplapag_e2e_record( 'schedule-layout', get_permalink( $schedule_layout_id ) );
+
+	// programs-list with images, descriptions and times: as inserted and with the options of its panel (A5 and A7, spec 0043).
+	$programs_list_attributes = array( 'stationId' => $schedule_attributes['stationId'] );
+	$programs_list_layout_id  = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E Programs List Layout',
+			'post_content' => '<!-- wp:radplapag/programs-list ' . wp_json_encode( $programs_list_attributes ) . " /-->\n\n"
+				. '<!-- wp:radplapag/programs-list ' . wp_json_encode( $programs_list_attributes + array( 'style' => $options_attributes['style'] ) ) . ' /-->',
+		),
+		'page-programs-list-layout'
+	);
+	radplapag_e2e_record( 'programs-list-layout', get_permalink( $programs_list_layout_id ) );
 
 	// A block saved before stationId existed: it follows its position (D2, spec 0013).
 	$legacy_id = radplapag_e2e_insert(

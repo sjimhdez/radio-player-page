@@ -2,12 +2,13 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "radplapag/programs-list",
-  "version": "1.0.0",
+  "version": "3.9.0",
   "title": "RPP: Radio Shows List",
   "category": "widgets",
   "description": "Display the radio shows in a radio station's weekly schedule, with their name, image, descriptions, and broadcast times.",
   "textdomain": "radio-player-page",
   "editorScript": "file:./build/index.js",
+  "style": "file:./build/style-index.css",
   "attributes": {
     "stationId": {
       "type": "number",
@@ -36,6 +37,10 @@
     "headingLevel": {
       "type": "number",
       "default": 2
+    },
+    "onAirColor": {
+      "type": "string",
+      "default": ""
     }
   },
   "supports": {

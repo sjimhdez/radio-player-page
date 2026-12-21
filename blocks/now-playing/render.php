@@ -34,6 +34,7 @@ defined( 'ABSPATH' ) || exit;
 	$show_logo     = (bool) ( $attributes['showLogo'] ?? true );
 	$heading_level = (int) ( $attributes['headingLevel'] ?? 2 );
 	$heading_level = ( $heading_level >= 2 && $heading_level <= 6 ) ? $heading_level : 2;
+	$on_air_color  = sanitize_hex_color( (string) ( $attributes['onAirColor'] ?? '' ) );
 	$now_playing   = radplapag_get_now_playing_for_station( $station_index );
 
 	if ( null === $now_playing || null === $now_playing['current'] ) {
@@ -44,7 +45,7 @@ defined( 'ABSPATH' ) || exit;
 		}
 
 		echo '<div ' . wp_kses_post( get_block_wrapper_attributes( array( 'class' => 'is-empty' ) ) ) . '>' .
-			'<div class="wp-block-group" style="border: 1px dashed currentColor; opacity: 0.6; padding: 1em;">' .
+			'<div class="wp-block-group">' .
 			'<p><em>' . esc_html__( 'On Air: nothing to show — this radio station has no radio show on air right now. On the site, this block stays empty until one starts.', 'radio-player-page' ) . '</em></p>' .
 			'</div>' .
 			'</div>';
@@ -54,67 +55,36 @@ defined( 'ABSPATH' ) || exit;
 	$current          = $now_playing['current'];
 	$upcoming         = $now_playing['upcoming'];
 	$station_page_url = $now_playing['station_page_url'];
-	// The format of «label: value», translatable so a language can change the separator (K95).
-	/* translators: Label and value of a block line. 1: a label, such as "On Air" or "Up Next". 2: its value, such as a radio show or a time slot. */
-	$label_and_value = esc_html( _x( '%1$s: %2$s', 'block label and value', 'radio-player-page' ) );
-	$current_value   = '<strong>' . esc_html( $current['name'] ) . '</strong>' . ( empty( $current['is_rerun'] ) ? '' : ' ' . esc_html__( '(Rerun)', 'radio-player-page' ) );
-	$upcoming_value  = null === $upcoming ? '' : '<strong>' . esc_html( $upcoming['name'] ) . '</strong>' . ( empty( $upcoming['is_rerun'] ) ? '' : ' ' . esc_html__( '(Rerun)', 'radio-player-page' ) );
-	// phpcs:disable Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace -- Inline markup: a line break here would change the block's HTML output.
+	$link_attributes  = '' === $station_page_url ? '' : ' href="' . esc_url( $station_page_url ) . '" target="_blank" rel="noopener noreferrer"';
+	$rerun            = ' <span class="wp-block-radplapag-now-playing__rerun">' . esc_html__( '(Rerun)', 'radio-player-page' ) . '</span>';
+	$heading_tag      = 'h' . $heading_level;
+	// The chip color, when chosen; the stylesheet keeps the red without it (ADR 0113).
+	$wrapper = get_block_wrapper_attributes( $on_air_color ? array( 'style' => '--radplapag-now-playing-on-air:' . $on_air_color . ';' ) : array() );
+	// The «On Air» chip and the «Up Next» label each have an element of their own, apart
+	// from the name: the card does not use the «label: value» format (ADR 0110).
 	?>
-	<div <?php echo wp_kses_post( get_block_wrapper_attributes() ); ?>>
-		<article class="wp-block-group" data-program-id="<?php echo esc_attr( $current['id'] ); ?>">
-			<h<?php echo (int) $heading_level; ?> class="wp-block-title" style="font-size: 1.5rem;">
-				
-				<?php if ( '' !== $station_page_url ) : ?>
-					<a href="<?php echo esc_url( $station_page_url ); ?>" target="_blank" rel="noopener noreferrer"><?php printf( $label_and_value, esc_html__( 'On Air', 'radio-player-page' ), $current_value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The format and both values are escaped above. ?></a>
-				<?php else : ?>
-					<?php printf( $label_and_value, esc_html__( 'On Air', 'radio-player-page' ), $current_value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The format and both values are escaped above. ?>
-				<?php endif; ?>
-			</h<?php echo (int) $heading_level; ?>>
+	<div <?php echo wp_kses_post( $wrapper ); ?>>
+		<article class="wp-block-group wp-block-radplapag-now-playing__current" data-program-id="<?php echo esc_attr( $current['id'] ); ?>">
 			<?php if ( $show_logo && $current['logo_id'] > 0 ) : ?>
-				<figure class="wp-block-image" style="margin-top: 0.5em;margin-bottom: 0.5em; max-width: 15rem;">
-					<?php if ( '' !== $station_page_url ) : ?>
-						<a href="<?php echo esc_url( $station_page_url ); ?>" target="_blank" rel="noopener noreferrer">
-							<?php
-							echo wp_get_attachment_image(
-								$current['logo_id'],
-								'medium',
-								false,
-								array(
-									'alt'   => esc_attr( '' !== $current['name'] ? $current['name'] : __( 'Radio show image', 'radio-player-page' ) ),
-									'style' => 'max-width: 100%; height: auto;',
-								)
-							);
-							?>
-						</a>
-					<?php else : ?>
-						<?php
-						echo wp_get_attachment_image(
-							$current['logo_id'],
-							'medium',
-							false,
-							array(
-								'alt'   => esc_attr( '' !== $current['name'] ? $current['name'] : __( 'Radio show image', 'radio-player-page' ) ),
-								'style' => 'max-width: 100%; height: auto;',
-							)
-						);
-						?>
-					<?php endif; ?>
-				</figure>
+				<?php
+				$image = wp_get_attachment_image(
+					$current['logo_id'],
+					'medium',
+					false,
+					array( 'alt' => esc_attr( '' !== $current['name'] ? $current['name'] : __( 'Radio show image', 'radio-player-page' ) ) )
+				);
+				?>
+				<figure class="wp-block-image wp-block-radplapag-now-playing__image"><?php echo '' !== $link_attributes ? '<a' . $link_attributes . '>' . $image . '</a>' : $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The image comes from wp_get_attachment_image() and the link attributes are escaped above. ?></figure>
 			<?php endif; ?>
-			<p class="wp-block-paragraph" style="font-size: 80%;">
-				<?php echo esc_html( $current['time_range'] ); ?>
-			</p>
+			<p class="wp-block-paragraph wp-block-radplapag-now-playing__meta"><span class="wp-block-radplapag-now-playing__chip"><?php esc_html_e( 'On Air', 'radio-player-page' ); ?></span> <span class="wp-block-radplapag-now-playing__time"><?php echo esc_html( $current['time_range'] ); ?></span></p>
+			<<?php echo esc_html( $heading_tag ); ?> class="wp-block-title wp-block-radplapag-now-playing__name"><?php echo '' !== $link_attributes ? '<a' . $link_attributes . '>' . esc_html( $current['name'] ) . '</a>' : esc_html( $current['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link attributes are escaped above. ?><?php echo empty( $current['is_rerun'] ) ? '' : $rerun; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></<?php echo esc_html( $heading_tag ); ?>>
 		</article>
 		<?php if ( null !== $upcoming ) : ?>
-			<article class="wp-block-group" data-program-id="<?php echo esc_attr( $upcoming['id'] ); ?>" style="padding-top: 1em; font-size: 90%;">
-				<h<?php echo (int) $heading_level; ?> class="wp-block-title" style="font-size: 1.5rem;"><?php printf( $label_and_value, esc_html__( 'Up Next', 'radio-player-page' ), $upcoming_value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The format and both values are escaped above. ?></h<?php echo (int) $heading_level; ?>>
-				<p class="wp-block-paragraph" style="font-size: 90%;">
-					<?php echo esc_html( $upcoming['time_range'] ); ?>
-				</p>
+			<article class="wp-block-group wp-block-radplapag-now-playing__upcoming" data-program-id="<?php echo esc_attr( $upcoming['id'] ); ?>">
+				<p class="wp-block-paragraph wp-block-radplapag-now-playing__meta"><span class="wp-block-radplapag-now-playing__label"><?php esc_html_e( 'Up Next', 'radio-player-page' ); ?></span> <span class="wp-block-radplapag-now-playing__time"><?php echo esc_html( $upcoming['time_range'] ); ?></span></p>
+				<<?php echo esc_html( $heading_tag ); ?> class="wp-block-title wp-block-radplapag-now-playing__name"><?php echo esc_html( $upcoming['name'] ); ?><?php echo empty( $upcoming['is_rerun'] ) ? '' : $rerun; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></<?php echo esc_html( $heading_tag ); ?>>
 			</article>
 		<?php endif; ?>
 	</div>
 	<?php
-	// phpcs:enable Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace
 } )( $attributes );

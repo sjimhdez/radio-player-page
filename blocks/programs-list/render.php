@@ -11,7 +11,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Render callback for the Programs List block.
  *
- * Outputs semantic HTML (no plugin CSS) so the editor/theme controls design.
+ * Outputs semantic HTML; its design comes from the block stylesheet (ADR 0106
+ * and 0112), which the theme and the block controls can override.
  *
  * @package radio-player-page
  * @since 3.3.0
@@ -31,7 +32,9 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 	$show_schedule             = (bool) ( $attributes['showSchedule'] ?? true );
 	$heading_level             = (int) ( $attributes['headingLevel'] ?? 2 );
 	$heading_level             = ( $heading_level >= 2 && $heading_level <= 6 ) ? $heading_level : 2;
-	$wrapper_attributes        = get_block_wrapper_attributes();
+	$on_air_color              = sanitize_hex_color( (string) ( $attributes['onAirColor'] ?? '' ) );
+	// The chip color, when chosen; the stylesheet keeps the red without it (ADR 0113).
+	$wrapper_attributes = get_block_wrapper_attributes( $on_air_color ? array( 'style' => '--radplapag-programs-list-on-air:' . $on_air_color . ';' ) : array() );
 
 	$programs = radplapag_get_programs_list_for_station( $station_index );
 
@@ -64,20 +67,26 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 		$ext_desc    = $prog['extended_description'] ?? null;
 		$slots       = is_array( $prog['slots'] ?? null ) ? $prog['slots'] : array();
 
+		// One item per start and end, with its days grouped (ADR 0079).
+		$groups  = \RadioPlayerPage\Schedule\Broadcast_Times::group( $slots );
+		$on_air  = in_array( true, array_column( $groups, 'is_live' ), true );
+		$heading = esc_html( '' !== $name ? $name : '—' );
+		if ( $on_air ) {
+			// The chip marks the radio show, with its broadcast times or without them (ADR 0112).
+			$heading = '<span class="wp-block-radplapag-programs-list__chip">' . esc_html__( 'On Air', 'radio-player-page' ) . '</span> ' . $heading;
+		}
+
 		$html .= '<article class="wp-block-group"' . ( '' !== $id ? ' data-program-id="' . esc_attr( $id ) . '"' : '' ) . '>';
 
-		$html .= '<h' . $heading_level . ' class="wp-block-title" style="font-size:1.5em;">' . esc_html( '' !== $name ? $name : '—' ) . '</h' . $heading_level . '>';
+		$html .= '<h' . $heading_level . ' class="wp-block-title">' . $heading . '</h' . $heading_level . '>';
 
 		if ( $show_image && $logo_id > 0 ) {
 			$img_alt = '' !== $name ? $name : __( 'Radio show image', 'radio-player-page' );
-			$html   .= '<figure class="wp-block-image has-small-padding-bottom" style="max-width: 15rem;">' . wp_get_attachment_image(
+			$html   .= '<figure class="wp-block-image has-small-padding-bottom">' . wp_get_attachment_image(
 				$logo_id,
 				'medium',
 				false,
-				array(
-					'alt'   => esc_attr( $img_alt ),
-					'style' => 'max-width: 100%; height: auto;',
-				)
+				array( 'alt' => esc_attr( $img_alt ) )
 			) . '</figure>';
 		}
 
@@ -89,26 +98,12 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 			$html .= '<div class="wp-block-group"><p class="wp-block-paragraph">' . nl2br( esc_html( $ext_desc ) ) . '</p></div>';
 		}
 
-		if ( $show_schedule && ! empty( $slots ) ) {
+		if ( $show_schedule && ! empty( $groups ) ) {
 			$html .= '<ul class="wp-block-list">';
-			// One item per start and end, with its days grouped (ADR 0079).
-			foreach ( \RadioPlayerPage\Schedule\Broadcast_Times::group( $slots ) as $group ) {
-				$days       = \RadioPlayerPage\Schedule\Broadcast_Times::format_days( $group['days'], $day_labels, $range_format, $list_format, $last_format );
-				$slot_class = 'wp-block-list-item';
-				if ( $group['is_live'] ) {
-					$slot_class .= ' is-live';
-				}
+			foreach ( $groups as $group ) {
+				$days      = \RadioPlayerPage\Schedule\Broadcast_Times::format_days( $group['days'], $day_labels, $range_format, $list_format, $last_format );
 				$slot_text = \RadioPlayerPage\Schedule\Broadcast_Times::format_time( $days, $group['time_range'], $time_format );
-				if ( $group['is_live'] ) {
-					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;">' . sprintf(
-						/* translators: Label and value of a block line. 1: a label, such as "On Air" or "Up Next". 2: its value, such as a radio show or a time slot. */
-						esc_html( _x( '%1$s: %2$s', 'block label and value', 'radio-player-page' ) ),
-						'<span>' . esc_html__( 'On Air', 'radio-player-page' ) . '</span>',
-						esc_html( $slot_text )
-					) . '</li>';
-				} else {
-					$html .= '<li class="' . esc_attr( $slot_class ) . '" style="font-size:0.875em;">' . esc_html( $slot_text ) . '</li>';
-				}
+				$html     .= '<li class="wp-block-list-item' . ( $group['is_live'] ? ' is-live' : '' ) . '">' . esc_html( $slot_text ) . '</li>';
 			}
 			$html .= '</ul>';
 		}
