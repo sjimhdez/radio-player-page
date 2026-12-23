@@ -61,6 +61,10 @@ final class HooksTest extends WP_UnitTestCase {
 			'radplapag_station_edit_scripts'   => array( 10, 1 ),
 			'radplapag_program_edit_scripts'   => array( 10, 1 ),
 			'radplapag_survey_enqueue_scripts' => array( 10, 1 ),
+			'radplapag_whats_new_styles'       => array( 10, 1 ),
+		),
+		'plugin_row_meta'                  => array(
+			'radplapag_whats_new_plugin_row_meta' => array( 10, 2 ),
 		),
 		'add_meta_boxes'                   => array(
 			'radplapag_add_station_meta_boxes' => array( 10, 1 ),
@@ -83,6 +87,9 @@ final class HooksTest extends WP_UnitTestCase {
 		),
 		'map_meta_cap'                     => array(
 			'radplapag_map_cpt_meta_cap' => array( 10, 4 ),
+		),
+		'safecss_filter_attr_allow_css'    => array(
+			'radplapag_allow_block_color_css' => array( 10, 2 ),
 		),
 		'user_has_cap'                     => array(
 			'radplapag_grant_station_caps_to_manage_options' => array( 10, 4 ),
@@ -201,7 +208,7 @@ final class HooksTest extends WP_UnitTestCase {
 			array( 'init', 10, array( 'radplapag_register_station_post_type', 'radplapag_register_program_post_type', 'radplapag_register_schedule_block', 'radplapag_register_programs_list_block', 'radplapag_register_now_playing_block', 'radplapag_register_player_block', 'radplapag_survey_mark_start' ) ),
 			array( 'init', 20, array( 'radplapag_register_station_meta', 'radplapag_register_program_meta' ) ),
 			array( 'admin_notices', 10, array( 'radplapag_station_schedule_errors_notice', 'radplapag_migration_admin_notices', 'radplapag_survey_admin_notice' ) ),
-			array( 'admin_enqueue_scripts', 10, array( 'radplapag_station_edit_scripts', 'radplapag_program_edit_scripts', 'radplapag_admin_scripts', 'radplapag_survey_enqueue_scripts' ) ),
+			array( 'admin_enqueue_scripts', 10, array( 'radplapag_station_edit_scripts', 'radplapag_program_edit_scripts', 'radplapag_admin_scripts', 'radplapag_whats_new_styles', 'radplapag_survey_enqueue_scripts' ) ),
 			array( 'add_meta_boxes', 10, array( 'radplapag_add_station_meta_boxes', 'radplapag_add_program_meta_boxes' ) ),
 		);
 

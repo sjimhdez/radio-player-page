@@ -142,3 +142,144 @@ test( 'shows the static animation under "reduce motion", also when it changes wh
 	await page.emulateMedia( { reducedMotion: 'reduce' } );
 	await expect.poll( () => canvasOpacity( page ) ).toBe( '0' );
 } );
+
+/**
+ * Each static animation with its seeded station, its color and the element that
+ * carries the color (ADR 0120). The dots go in the default red.
+ */
+const STATIC_ANIMATIONS = [
+	{
+		variant: 'dots',
+		station: 'nocors-mp3',
+		color: 'rgb(255, 0, 51)',
+		painted: '.dot',
+	},
+	{
+		variant: 'sweep',
+		station: 'static-sweep',
+		color: 'rgb(68, 214, 44)',
+		painted: '.line',
+	},
+	{
+		variant: 'scanner',
+		station: 'static-scanner',
+		color: 'rgb(0, 154, 206)',
+		painted: '.square',
+	},
+] as const;
+
+/**
+ * Computed background color of the first `selector` in the static animation, or of
+ * its `::before` for the squares of the scanner, which carry the light there.
+ *
+ * @param page     Player page.
+ * @param selector Element that carries the color.
+ */
+function staticAnimationColor( page: Page, selector: string ) {
+	return page
+		.locator( `.loader ${ selector }` )
+		.first()
+		.evaluate(
+			( element, pseudo ) =>
+				getComputedStyle( element, pseudo ).backgroundColor,
+			selector === '.square' ? '::before' : null
+		);
+}
+
+/**
+ * Height of the static animation once its `Collapse` has opened.
+ *
+ * @param page    Player page.
+ * @param station Seeded station.
+ */
+async function openStaticAnimationHeight(
+	page: Page,
+	station: ( typeof STATIC_ANIMATIONS )[ number ][ 'station' ]
+) {
+	await page.goto( readSeed().urls[ station ] );
+	await startPlayback( page );
+	await expect(
+		page.locator( '.MuiCollapse-entered .loader' )
+	).toBeVisible();
+	return staticAnimationHeight( page );
+}
+
+for ( const { variant, station, color, painted } of STATIC_ANIMATIONS ) {
+	test( `shows the ${ variant } static animation in its color, as tall as the dots (K60)`, async ( {
+		page,
+	} ) => {
+		const dotsHeight = await openStaticAnimationHeight(
+			page,
+			'nocors-mp3'
+		);
+		expect( dotsHeight ).toBeGreaterThan( 0 );
+
+		expect( await openStaticAnimationHeight( page, station ) ).toBe(
+			dotsHeight
+		);
+		await expect( page.locator( '.loader' ) ).toHaveAttribute(
+			'data-static-animation',
+			variant
+		);
+		// The box of the dots: 200 x 20 px
+		const box = await page.locator( '.loader' ).boundingBox();
+		expect( [ box?.width, box?.height ] ).toEqual( [ 200, 20 ] );
+		expect( await staticAnimationColor( page, painted ) ).toBe( color );
+	} );
+
+	test( `shows the ${ variant } static animation still under "reduce motion"`, async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		await page.goto( readSeed().urls[ station ] );
+		await startPlayback( page );
+		await expect(
+			page.locator( '.MuiCollapse-entered .loader' )
+		).toBeVisible();
+
+		expect(
+			await page.evaluate(
+				() =>
+					document
+						.getAnimations()
+						.filter( ( a ) => a instanceof CSSAnimation ).length
+			)
+		).toBe( 0 );
+		// Its still frame: the dots at full size, the whole line, the row lit
+		const still = await page.locator( '.loader' ).evaluate( ( loader ) => {
+			const opacity = ( selector: string, pseudo: string | null ) =>
+				Array.from( loader.querySelectorAll( selector ) ).map(
+					( element ) => getComputedStyle( element, pseudo ).opacity
+				);
+			return {
+				dots: Array.from( loader.querySelectorAll( '.dot' ) ).map(
+					( dot ) => getComputedStyle( dot ).transform
+				),
+				line: opacity( '.line', null ),
+				spot: opacity( '.spot', null ),
+				squares: opacity( '.square', '::before' ),
+			};
+		} );
+		expect( still ).toEqual(
+			{
+				dots: {
+					dots: Array( 10 ).fill( 'none' ),
+					line: [],
+					spot: [],
+					squares: [],
+				},
+				sweep: { dots: [], line: [ '1' ], spot: [ '0' ], squares: [] },
+				scanner: {
+					dots: [],
+					line: [],
+					spot: [],
+					squares: [
+						...Array( 7 ).fill( '0.6' ),
+						...Array( 6 ).fill( '1' ),
+						...Array( 7 ).fill( '0.6' ),
+					],
+				},
+			}[ variant ]
+		);
+	} );
+}

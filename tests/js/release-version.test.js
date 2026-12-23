@@ -162,10 +162,11 @@ describe( 'release version', () => {
 	it( 'matches every version literal of the admin enqueues', () => {
 		const versions = [
 			...enqueueVersions( 'admin/admin.php' ),
+			...enqueueVersions( 'admin/whats-new.php' ),
 			...enqueueVersions( 'includes/radplapag-program-cpt.php' ),
 			...enqueueVersions( 'includes/radplapag-survey.php' ),
 		];
-		expect( versions.length ).toBeGreaterThanOrEqual( 7 );
+		expect( versions.length ).toBeGreaterThanOrEqual( 8 );
 		expect( new Set( versions ) ).toEqual( new Set( [ header ] ) );
 	} );
 } );

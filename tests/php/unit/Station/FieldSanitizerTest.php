@@ -24,13 +24,15 @@ final class FieldSanitizerTest extends TestCase {
 		$this->assertSame(
 			array(
 				'values' => array(
-					'stream_url'     => 'https://example.com/live.mp3',
-					'player_page'    => 34,
-					'background_id'  => 5,
-					'logo_id'        => 6,
-					'intro_audio_id' => 7,
-					'theme_color'    => 'blue',
-					'visualizer'     => 'bars',
+					'stream_url'             => 'https://example.com/live.mp3',
+					'player_page'            => 34,
+					'background_id'          => 5,
+					'logo_id'                => 6,
+					'intro_audio_id'         => 7,
+					'theme_color'            => 'blue',
+					'visualizer'             => 'bars',
+					'static_animation'       => 'sweep',
+					'static_animation_color' => 'blue',
 				),
 				'errors' => array(),
 			),
@@ -46,13 +48,15 @@ final class FieldSanitizerTest extends TestCase {
 
 		$this->assertSame(
 			array(
-				'stream_url'     => '',
-				'player_page'    => 0,
-				'background_id'  => 0,
-				'logo_id'        => 0,
-				'intro_audio_id' => 0,
-				'theme_color'    => 'neutral',
-				'visualizer'     => 'oscilloscope',
+				'stream_url'             => '',
+				'player_page'            => 0,
+				'background_id'          => 0,
+				'logo_id'                => 0,
+				'intro_audio_id'         => 0,
+				'theme_color'            => 'neutral',
+				'visualizer'             => 'oscilloscope',
+				'static_animation'       => 'dots',
+				'static_animation_color' => 'red',
 			),
 			$result['values']
 		);
@@ -67,14 +71,18 @@ final class FieldSanitizerTest extends TestCase {
 	 * @param mixed $value Theme and visualizer.
 	 */
 	public function test_off_whitelist( $value ) {
-		$input                = self::input();
-		$input['theme_color'] = $value;
-		$input['visualizer']  = $value;
+		$input                           = self::input();
+		$input['theme_color']            = $value;
+		$input['visualizer']             = $value;
+		$input['static_animation']       = $value;
+		$input['static_animation_color'] = $value;
 
 		$values = Field_Sanitizer::sanitize( $input, self::is_image( true ), self::mime_type( 'audio/mpeg' ), array() )['values'];
 
 		$this->assertSame( 'neutral', $values['theme_color'] );
 		$this->assertSame( 'oscilloscope', $values['visualizer'] );
+		$this->assertSame( 'dots', $values['static_animation'] );
+		$this->assertSame( 'red', $values['static_animation_color'] );
 	}
 
 	/**
@@ -105,6 +113,16 @@ final class FieldSanitizerTest extends TestCase {
 			$input               = self::input();
 			$input['visualizer'] = $visualizer;
 			$this->assertSame( $visualizer, Field_Sanitizer::sanitize( $input, self::is_image( true ), self::mime_type( 'audio/mpeg' ), array() )['values']['visualizer'] );
+		}
+		foreach ( array( 'dots', 'sweep', 'scanner' ) as $animation ) {
+			$input                     = self::input();
+			$input['static_animation'] = $animation;
+			$this->assertSame( $animation, Field_Sanitizer::sanitize( $input, self::is_image( true ), self::mime_type( 'audio/mpeg' ), array() )['values']['static_animation'] );
+		}
+		foreach ( array( 'red', 'white', 'green', 'blue', 'yellow', 'purple', 'orange', 'pink' ) as $color ) {
+			$input                           = self::input();
+			$input['static_animation_color'] = $color;
+			$this->assertSame( $color, Field_Sanitizer::sanitize( $input, self::is_image( true ), self::mime_type( 'audio/mpeg' ), array() )['values']['static_animation_color'] );
 		}
 	}
 
@@ -264,13 +282,15 @@ final class FieldSanitizerTest extends TestCase {
 
 		$this->assertSame(
 			array(
-				'stream_url'     => '',
-				'player_page'    => 34,
-				'background_id'  => null,
-				'logo_id'        => null,
-				'intro_audio_id' => null,
-				'theme_color'    => 'neutral',
-				'visualizer'     => 'bars',
+				'stream_url'             => '',
+				'player_page'            => 34,
+				'background_id'          => null,
+				'logo_id'                => null,
+				'intro_audio_id'         => null,
+				'theme_color'            => 'neutral',
+				'visualizer'             => 'bars',
+				'static_animation'       => 'sweep',
+				'static_animation_color' => 'blue',
 			),
 			$result['values']
 		);
@@ -283,13 +303,15 @@ final class FieldSanitizerTest extends TestCase {
 	 */
 	private static function input() {
 		return array(
-			'stream_url'     => 'https://example.com/live.mp3',
-			'player_page'    => 34,
-			'background_id'  => 5,
-			'logo_id'        => 6,
-			'intro_audio_id' => 7,
-			'theme_color'    => 'blue',
-			'visualizer'     => 'bars',
+			'stream_url'             => 'https://example.com/live.mp3',
+			'player_page'            => 34,
+			'background_id'          => 5,
+			'logo_id'                => 6,
+			'intro_audio_id'         => 7,
+			'theme_color'            => 'blue',
+			'visualizer'             => 'bars',
+			'static_animation'       => 'sweep',
+			'static_animation_color' => 'blue',
 		);
 	}
 

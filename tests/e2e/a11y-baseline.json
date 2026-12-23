@@ -1,4 +1,28 @@
 {
+	"blocks page · A on air · color-contrast · .wp-block-radplapag-now-playing__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"blocks page · A on air · color-contrast · .wp-block-radplapag-programs-list__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
+	"blocks page · A on air · color-contrast · .wp-block-radplapag-schedule__chip": {
+		"impact": "serious",
+		"help": "Elements must meet minimum color contrast ratio thresholds",
+		"browsers": [
+			"chromium",
+			"webkit"
+		]
+	},
 	"blocks page · always on air · color-contrast · .wp-block-radplapag-now-playing__chip": {
 		"impact": "serious",
 		"help": "Elements must meet minimum color contrast ratio thresholds",

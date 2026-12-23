@@ -814,6 +814,34 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An accent in another format of the theme palette is kept, with the icon of
+	 * the higher contrast when PHP can read it and black when not (ADR 0119, K143).
+	 */
+	public function test_player_takes_an_accent_in_any_css_color() {
+		$alpha = ltrim(
+			$this->render_at(
+				'player',
+				array(
+					'stationIndex' => 0,
+					'accentColor'  => '#000000bf',
+				)
+			)
+		);
+		$var   = ltrim(
+			$this->render_at(
+				'player',
+				array(
+					'stationIndex' => 0,
+					'accentColor'  => 'var(--x)',
+				)
+			)
+		);
+
+		$this->assertMatchesRegularExpression( '/^<div style="--radplapag-player-accent:#000000bf;--radplapag-player-icon:#ffffff;?" class="/', $alpha );
+		$this->assertMatchesRegularExpression( '/^<div style="--radplapag-player-accent:var\(--x\);--radplapag-player-icon:#000000;?" class="/', $var );
+	}
+
+	/**
 	 * The blocks whose chip color is chosen in the panel (ADR 0113).
 	 *
 	 * @return array<string, array{string}>
@@ -851,15 +879,41 @@ final class BlockRenderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without a chip color, or with one that sanitize_hex_color() rejects, the wrapper
-	 * has no variable and the stylesheet keeps the red (ADR 0113).
+	 * A chip color in any format of the theme palette goes to the wrapper as is,
+	 * in the same place as a six-digit hex (ADR 0119, K143).
+	 *
+	 * @dataProvider on_air_color_blocks
+	 *
+	 * @param string $name Block name without the namespace.
+	 */
+	public function test_on_air_color_takes_any_css_color( $name ) {
+		$colors = array( '#000000bf', 'rgb(0 128 0)', 'hsl(120 100% 25%)', 'oklch(60% 0.2 30)', 'var(--wp--preset--color--contrast)', 'navy', 'rgb(var(--r) var(--g) var(--b))' );
+		foreach ( $colors as $color ) {
+			$html = $this->render_at(
+				$name,
+				array(
+					'stationIndex' => 0,
+					'onAirColor'   => $color,
+				)
+			);
+
+			$expected = 'player' === $name
+				? '/^<div style="--radplapag-player-accent:#[0-9A-Fa-f]{6};--radplapag-player-icon:#[0-9a-f]{6};--radplapag-player-on-air:' . preg_quote( $color, '/' ) . ';?" class="/'
+				: '/^<div style="--radplapag-' . $name . '-on-air:' . preg_quote( $color, '/' ) . ';?" class="/';
+			$this->assertMatchesRegularExpression( $expected, ltrim( $html ), $color );
+		}
+	}
+
+	/**
+	 * Without a chip color, or with one that Css_Color::sanitize() rejects, the wrapper
+	 * has no variable and the stylesheet keeps the red (ADR 0113, 0119).
 	 *
 	 * @dataProvider on_air_color_blocks
 	 *
 	 * @param string $name Block name without the namespace.
 	 */
 	public function test_on_air_color_ignores_empty_and_invalid_values( $name ) {
-		foreach ( array( '', 'red; background:url(x)', '#12' ) as $color ) {
+		foreach ( array( '', 'red; background:url(x)', '#12', 'url(x)', 'expression(x)', 'rgb(0 0 0) !important', 'attr(x)' ) as $color ) {
 			$html = $this->render_at(
 				$name,
 				array(
@@ -871,6 +925,7 @@ final class BlockRenderTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( 'wp-block-radplapag-' . $name, $html );
 			$this->assertStringNotContainsString( '-on-air:', $html, $color );
 			$this->assertStringNotContainsString( 'url(x)', $html );
+			$this->assertStringNotContainsString( '(x)', $html, $color );
 		}
 	}
 

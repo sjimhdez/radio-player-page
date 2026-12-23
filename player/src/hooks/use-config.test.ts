@@ -15,6 +15,8 @@ const CONFIG: PluginConfig = {
   introAudioUrl: 'https://site.test/intro.mp3',
   themeColor: 'blue',
   visualizer: 'bars',
+  staticAnimation: 'scanner',
+  staticAnimationColor: 'white',
   timezoneOffset: -6,
 }
 const PROGRAMS: ProgramDefinition[] = [{ id: '7', name: 'Morning Show', logoUrl: null }]
@@ -62,6 +64,8 @@ describe('useConfig', () => {
       introAudioUrl: undefined,
       themeColor: 'neutral',
       visualizer: 'oscilloscope',
+      staticAnimation: 'dots',
+      staticAnimationColor: 'red',
       timezoneOffset: 0,
       adminDiagnostics: null,
       programs: undefined,

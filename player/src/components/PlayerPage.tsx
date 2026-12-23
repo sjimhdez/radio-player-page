@@ -274,6 +274,8 @@ const PlayerPage = () => {
           reconnecting={reconnecting}
           hideTitle={config.hideTitle}
           song={song}
+          staticAnimation={config.staticAnimation}
+          staticAnimationColor={config.staticAnimationColor}
         />
       </Box>
 

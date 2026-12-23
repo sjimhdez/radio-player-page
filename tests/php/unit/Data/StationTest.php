@@ -21,6 +21,8 @@ final class StationTest extends TestCase {
 	public function test_whitelists() {
 		$this->assertSame( array( 'neutral', 'blue', 'green', 'red', 'orange', 'yellow', 'purple', 'pink' ), Station::THEMES );
 		$this->assertSame( array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' ), Station::VISUALIZERS );
+		$this->assertSame( array( 'dots', 'sweep', 'scanner' ), Station::STATIC_ANIMATIONS );
+		$this->assertSame( array( 'red', 'white', 'green', 'blue', 'yellow', 'purple', 'orange', 'pink' ), Station::STATIC_ANIMATION_COLORS );
 	}
 
 	/**
@@ -31,39 +33,43 @@ final class StationTest extends TestCase {
 			12,
 			'Radio One',
 			array(
-				'radplapag_station_stream_url'      => 'https://example.com/live.mp3',
-				'radplapag_station_player_page'     => '34',
-				'radplapag_station_background_id'   => '5',
-				'radplapag_station_logo_id'         => '6',
-				'radplapag_station_intro_audio_id'  => '7',
-				'radplapag_station_theme_color'     => 'blue',
-				'radplapag_station_visualizer'      => 'bars',
-				'radplapag_station_schedule'        => '{"monday":[{"program_id":"3","start":"08:00","end":"09:00"}]}',
-				'radplapag_station_hide_title'      => '1',
-				'radplapag_station_show_song'       => '1',
-				'radplapag_station_show_site_link'  => '1',
-				'radplapag_station_seo_title'       => 'Radio One | Live',
-				'radplapag_station_seo_description' => 'News and music.',
+				'radplapag_station_stream_url'             => 'https://example.com/live.mp3',
+				'radplapag_station_player_page'            => '34',
+				'radplapag_station_background_id'          => '5',
+				'radplapag_station_logo_id'                => '6',
+				'radplapag_station_intro_audio_id'         => '7',
+				'radplapag_station_theme_color'            => 'blue',
+				'radplapag_station_visualizer'             => 'bars',
+				'radplapag_station_static_animation'       => 'sweep',
+				'radplapag_station_static_animation_color' => 'blue',
+				'radplapag_station_schedule'               => '{"monday":[{"program_id":"3","start":"08:00","end":"09:00"}]}',
+				'radplapag_station_hide_title'             => '1',
+				'radplapag_station_show_song'              => '1',
+				'radplapag_station_show_site_link'         => '1',
+				'radplapag_station_seo_title'              => 'Radio One | Live',
+				'radplapag_station_seo_description'        => 'News and music.',
 			)
 		);
 
 		$this->assertSame(
 			array(
-				'id'              => 12,
-				'stream_url'      => 'https://example.com/live.mp3',
-				'player_page'     => 34,
-				'station_title'   => 'Radio One',
-				'hide_title'      => true,
-				'show_song'       => true,
-				'show_site_link'  => true,
-				'seo_title'       => 'Radio One | Live',
-				'seo_description' => 'News and music.',
-				'background_id'   => 5,
-				'logo_id'         => 6,
-				'intro_audio_id'  => 7,
-				'theme_color'     => 'blue',
-				'visualizer'      => 'bars',
-				'schedule'        => array(
+				'id'                     => 12,
+				'stream_url'             => 'https://example.com/live.mp3',
+				'player_page'            => 34,
+				'station_title'          => 'Radio One',
+				'hide_title'             => true,
+				'show_song'              => true,
+				'show_site_link'         => true,
+				'seo_title'              => 'Radio One | Live',
+				'seo_description'        => 'News and music.',
+				'background_id'          => 5,
+				'logo_id'                => 6,
+				'intro_audio_id'         => 7,
+				'theme_color'            => 'blue',
+				'visualizer'             => 'bars',
+				'static_animation'       => 'sweep',
+				'static_animation_color' => 'blue',
+				'schedule'               => array(
 					'monday' => array(
 						array(
 							'program_id' => '3',
@@ -83,21 +89,23 @@ final class StationTest extends TestCase {
 	public function test_row_without_meta() {
 		$this->assertSame(
 			array(
-				'id'              => 3,
-				'stream_url'      => '',
-				'player_page'     => 0,
-				'station_title'   => '',
-				'hide_title'      => false,
-				'show_song'       => false,
-				'show_site_link'  => false,
-				'seo_title'       => '',
-				'seo_description' => '',
-				'background_id'   => 0,
-				'logo_id'         => 0,
-				'intro_audio_id'  => 0,
-				'theme_color'     => 'neutral',
-				'visualizer'      => 'oscilloscope',
-				'schedule'        => array(),
+				'id'                     => 3,
+				'stream_url'             => '',
+				'player_page'            => 0,
+				'station_title'          => '',
+				'hide_title'             => false,
+				'show_song'              => false,
+				'show_site_link'         => false,
+				'seo_title'              => '',
+				'seo_description'        => '',
+				'background_id'          => 0,
+				'logo_id'                => 0,
+				'intro_audio_id'         => 0,
+				'theme_color'            => 'neutral',
+				'visualizer'             => 'oscilloscope',
+				'static_animation'       => 'dots',
+				'static_animation_color' => 'red',
+				'schedule'               => array(),
 			),
 			Station::row( 3, '', array() )
 		);
@@ -227,6 +235,12 @@ final class StationTest extends TestCase {
 		foreach ( Station::VISUALIZERS as $visualizer ) {
 			$this->assertSame( $visualizer, Station::row( 1, 'x', array( 'radplapag_station_visualizer' => $visualizer ) )['visualizer'] );
 		}
+		foreach ( Station::STATIC_ANIMATIONS as $animation ) {
+			$this->assertSame( $animation, Station::row( 1, 'x', array( 'radplapag_station_static_animation' => $animation ) )['static_animation'] );
+		}
+		foreach ( Station::STATIC_ANIMATION_COLORS as $color ) {
+			$this->assertSame( $color, Station::row( 1, 'x', array( 'radplapag_station_static_animation_color' => $color ) )['static_animation_color'] );
+		}
 	}
 
 	/**
@@ -241,13 +255,17 @@ final class StationTest extends TestCase {
 			1,
 			'x',
 			array(
-				'radplapag_station_theme_color' => $value,
-				'radplapag_station_visualizer'  => $value,
+				'radplapag_station_theme_color'            => $value,
+				'radplapag_station_visualizer'             => $value,
+				'radplapag_station_static_animation'       => $value,
+				'radplapag_station_static_animation_color' => $value,
 			)
 		);
 
 		$this->assertSame( 'neutral', $row['theme_color'] );
 		$this->assertSame( 'oscilloscope', $row['visualizer'] );
+		$this->assertSame( 'dots', $row['static_animation'] );
+		$this->assertSame( 'red', $row['static_animation_color'] );
 	}
 
 	/**

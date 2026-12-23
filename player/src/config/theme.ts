@@ -1,9 +1,11 @@
 import {
   createTheme,
   type PaletteOptions,
+  type SimplePaletteColorOptions,
   type Theme,
   type ThemeOptions,
 } from '@mui/material/styles'
+import type { StaticAnimationColorId } from 'src/types/global'
 
 const baseThemeOptions: Omit<ThemeOptions, 'palette'> = {
   typography: {
@@ -93,7 +95,7 @@ const baseThemeOptions: Omit<ThemeOptions, 'palette'> = {
     borderRadius: 0,
   },
   components: {
-    // "Reduce motion": nothing animates, neither the dots, the collapses, the
+    // "Reduce motion": nothing animates, neither the static animation, the collapses, the
     // dialogs, the tooltips nor the loading spinner. The canvas is out of reach of
     // CSS: the PlayerPage does not draw the visualizer then (K124, ADR 0072)
     MuiCssBaseline: {
@@ -318,6 +320,24 @@ const palettes: Record<string, PaletteOptions> = {
   purple: purplePalette,
   orange: orangePalette,
   pink: pinkPalette,
+}
+
+/** The primary color of a palette, as a hex */
+const primaryOf = (palette: PaletteOptions) => (palette.primary as SimplePaletteColorOptions).main
+
+/**
+ * The hex of each static animation color: the primary colors of the color schemes, apart
+ * from the scheme of the station; white is the neutral one (ADR 0120)
+ */
+export const STATIC_ANIMATION_COLORS: Record<StaticAnimationColorId, string> = {
+  red: primaryOf(redPalette),
+  white: primaryOf(neutralPalette),
+  green: primaryOf(greenPalette),
+  blue: primaryOf(bluePalette),
+  yellow: primaryOf(yellowPalette),
+  purple: primaryOf(purplePalette),
+  orange: primaryOf(orangePalette),
+  pink: primaryOf(pinkPalette),
 }
 
 /**

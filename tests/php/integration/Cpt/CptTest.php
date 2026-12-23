@@ -42,19 +42,21 @@ final class CptTest extends WP_UnitTestCase {
 	 */
 	const META = array(
 		'radplapag_station' => array(
-			'radplapag_station_stream_url'      => array( 'string', true, true, true ),
-			'radplapag_station_player_page'     => array( 'integer', true, true, true ),
-			'radplapag_station_background_id'   => array( 'integer', true, true, true ),
-			'radplapag_station_logo_id'         => array( 'integer', true, true, true ),
-			'radplapag_station_intro_audio_id'  => array( 'integer', true, true, true ),
-			'radplapag_station_theme_color'     => array( 'string', true, true, true ),
-			'radplapag_station_visualizer'      => array( 'string', true, true, true ),
-			'radplapag_station_schedule'        => array( 'string', true, false, false ),
-			'radplapag_station_hide_title'      => array( 'boolean', true, true, true ),
-			'radplapag_station_show_song'       => array( 'boolean', true, true, true ),
-			'radplapag_station_show_site_link'  => array( 'boolean', true, true, true ),
-			'radplapag_station_seo_title'       => array( 'string', true, true, true ),
-			'radplapag_station_seo_description' => array( 'string', true, true, true ),
+			'radplapag_station_stream_url'             => array( 'string', true, true, true ),
+			'radplapag_station_player_page'            => array( 'integer', true, true, true ),
+			'radplapag_station_background_id'          => array( 'integer', true, true, true ),
+			'radplapag_station_logo_id'                => array( 'integer', true, true, true ),
+			'radplapag_station_intro_audio_id'         => array( 'integer', true, true, true ),
+			'radplapag_station_theme_color'            => array( 'string', true, true, true ),
+			'radplapag_station_visualizer'             => array( 'string', true, true, true ),
+			'radplapag_station_static_animation'       => array( 'string', true, true, true ),
+			'radplapag_station_static_animation_color' => array( 'string', true, true, true ),
+			'radplapag_station_schedule'               => array( 'string', true, false, false ),
+			'radplapag_station_hide_title'             => array( 'boolean', true, true, true ),
+			'radplapag_station_show_song'              => array( 'boolean', true, true, true ),
+			'radplapag_station_show_site_link'         => array( 'boolean', true, true, true ),
+			'radplapag_station_seo_title'              => array( 'string', true, true, true ),
+			'radplapag_station_seo_description'        => array( 'string', true, true, true ),
 		),
 		'radplapag_program' => array(
 			'radplapag_program_description'          => array( 'string', true, true, true ),
@@ -282,10 +284,11 @@ final class CptTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Theme color and visualizer go through sanitize_key(), without a whitelist.
+	 * Theme color, visualizer, static animation and its color go through
+	 * sanitize_key(), without a whitelist.
 	 */
 	public function test_station_key_sanitizers() {
-		foreach ( array( 'radplapag_station_theme_color', 'radplapag_station_visualizer' ) as $key ) {
+		foreach ( array( 'radplapag_station_theme_color', 'radplapag_station_visualizer', 'radplapag_station_static_animation', 'radplapag_station_static_animation_color' ) as $key ) {
 			$this->assertSame( 'blue', $this->sanitize( 'radplapag_station', $key, 'Blue' ), $key );
 			$this->assertSame( 'nota-color', $this->sanitize( 'radplapag_station', $key, 'Not a-Color!' ), $key );
 		}

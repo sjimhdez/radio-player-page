@@ -32,7 +32,7 @@ function radplapag_render_programs_list_block( $attributes, $content, $block ) {
 	$show_schedule             = (bool) ( $attributes['showSchedule'] ?? true );
 	$heading_level             = (int) ( $attributes['headingLevel'] ?? 2 );
 	$heading_level             = ( $heading_level >= 2 && $heading_level <= 6 ) ? $heading_level : 2;
-	$on_air_color              = sanitize_hex_color( (string) ( $attributes['onAirColor'] ?? '' ) );
+	$on_air_color              = \RadioPlayerPage\Player\Css_Color::sanitize( (string) ( $attributes['onAirColor'] ?? '' ) );
 	// The chip color, when chosen; the stylesheet keeps the red without it (ADR 0113).
 	$wrapper_attributes = get_block_wrapper_attributes( $on_air_color ? array( 'style' => '--radplapag-programs-list-on-air:' . $on_air_color . ';' ) : array() );
 

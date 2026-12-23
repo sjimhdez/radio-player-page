@@ -99,6 +99,39 @@ final class UninstallTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The static animation and its color go with their station: no row of them is
+	 * left (ADR 0120).
+	 */
+	public function test_deletes_the_static_animation_meta() {
+		global $wpdb;
+
+		$this->factory_rpp->station(
+			'Animation',
+			array(
+				'static_animation'       => 'sweep',
+				'static_animation_color' => 'blue',
+			)
+		);
+		$this->factory_rpp->station(
+			'Animation draft',
+			array(
+				'status'                 => 'draft',
+				'static_animation'       => 'scanner',
+				'static_animation_color' => 'pink',
+			)
+		);
+		foreach ( array( 'radplapag_station_static_animation', 'radplapag_station_static_animation_color' ) as $key ) {
+			$this->assertSame( '2', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = %s", $key ) ), $key ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		self::uninstall();
+
+		foreach ( array( 'radplapag_station_static_animation', 'radplapag_station_static_animation_color' ) as $key ) {
+			$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = %s", $key ) ), $key ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	/**
 	 * The show song meta goes with its station: no row of it is left (ADR 0068).
 	 */
 	public function test_deletes_the_show_song_meta() {

@@ -11,7 +11,7 @@ import { Notice } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
 
-import { backgroundOf, chipWarning } from './contrast';
+import { backgroundOf, chipWarning, resolveColor } from './contrast';
 
 /**
  * The background behind the card, as the canvas paints it: the chosen one or the
@@ -44,12 +44,29 @@ function useCanvasBackground( blockRef ) {
 }
 
 /**
+ * A chosen color as the canvas resolves it, for the contrast warning (ADR 0119).
+ *
+ * @param {string}                value    Color as the attribute holds it.
+ * @param {{ current: ?Element }} blockRef The block in the canvas.
+ * @return {string|null} As resolveColor() gives it.
+ */
+function useResolvedColor( value, blockRef ) {
+	const [ color, setColor ] = useState( '' );
+
+	useEffect( () => {
+		setColor( resolveColor( value, blockRef.current ) );
+	}, [ value, blockRef ] );
+
+	return color;
+}
+
+/**
  * The color of the «On Air» chip as one more item of the block color panel, as the
  * accent of the Radio Player block (ADR 0113). On WP 6.6 it sits with Text and
  * Background; newer WP moves those two to Typography and Background.
  *
  * @param {Object}                    props               Component props.
- * @param {string}                    props.onAirColor    Hex chip color, or empty for the red.
+ * @param {string}                    props.onAirColor    Chip color, or empty for the red.
  * @param {( attrs: Object ) => void} props.setAttributes Updates block attributes.
  * @param {string}                    props.clientId      Block client ID.
  * @param {{ current: ?Element }}     props.blockRef      The block in the canvas, for the contrast warning.
@@ -63,6 +80,7 @@ export default function ColorPanel( {
 } ) {
 	const colorSettings = useMultipleOriginColorsAndGradients();
 	const background = useCanvasBackground( blockRef );
+	const chip = useResolvedColor( onAirColor, blockRef );
 
 	return (
 		<InspectorControls group="color">
@@ -80,7 +98,7 @@ export default function ColorPanel( {
 				panelId={ clientId }
 				{ ...colorSettings }
 			/>
-			{ chipWarning( { chip: onAirColor, background } ) && (
+			{ chip && chipWarning( { chip, background } ) && (
 				<Notice status="warning" isDismissible={ false }>
 					{
 						/* translators: Warning in the block color panel. "On Air" is the label of the card and the On Air setting of this panel. */

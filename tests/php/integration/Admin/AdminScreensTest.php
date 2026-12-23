@@ -570,6 +570,8 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'name="radplapag_station_stream_url" id="radplapag_station_stream_url" value=""', $html );
 		$this->assertSame( array( 'neutral' ), $this->selected( $html, 'radplapag_station_theme_color' ) );
 		$this->assertSame( array( 'oscilloscope' ), $this->selected( $html, 'radplapag_station_visualizer' ) );
+		$this->assertSame( array( 'dots' ), $this->selected( $html, 'radplapag_station_static_animation' ) );
+		$this->assertSame( array( 'red' ), $this->selected( $html, 'radplapag_station_static_animation_color' ) );
 		$this->assertStringNotContainsString( '<img', $html );
 		$this->assertStringNotContainsString( '<audio', $html );
 		$this->assertStringContainsString( '<div class="radplapag-station-audio-preview">', $html );
@@ -773,15 +775,18 @@ final class AdminScreensTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Unknown theme and visualizer values fall back to the first of the list.
+	 * Unknown theme, visualizer, static animation and color values fall back to the
+	 * first of the list.
 	 */
 	public function test_station_details_box_unknown_values_fall_back() {
 		$station = $this->factory_rpp->station( 'Test FM' );
 		// Below the registered sanitizer, as an old or foreign writer would leave them.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- Test data.
 		foreach ( array(
-			'radplapag_station_theme_color' => 'teal',
-			'radplapag_station_visualizer'  => 'spiral',
+			'radplapag_station_theme_color'            => 'teal',
+			'radplapag_station_visualizer'             => 'spiral',
+			'radplapag_station_static_animation'       => 'wave',
+			'radplapag_station_static_animation_color' => 'neutral',
 		) as $key => $value ) {
 			$GLOBALS['wpdb']->insert(
 				$GLOBALS['wpdb']->postmeta,
@@ -799,6 +804,36 @@ final class AdminScreensTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'neutral' ), $this->selected( $html, 'radplapag_station_theme_color' ) );
 		$this->assertSame( array( 'oscilloscope' ), $this->selected( $html, 'radplapag_station_visualizer' ) );
+		$this->assertSame( array( 'dots' ), $this->selected( $html, 'radplapag_station_static_animation' ) );
+		$this->assertSame( array( 'red' ), $this->selected( $html, 'radplapag_station_static_animation_color' ) );
+	}
+
+	/**
+	 * The static animation and its color are a row of their own right after the one of
+	 * the color scheme and the visualizer, with the options of Station::* in order and
+	 * the saved values selected (ADR 0120).
+	 */
+	public function test_details_box_static_animation_row() {
+		$html = $this->render(
+			'radplapag_render_station_details_meta_box',
+			$this->factory_rpp->station(
+				'Test FM',
+				array(
+					'static_animation'       => 'sweep',
+					'static_animation_color' => 'blue',
+				)
+			)
+		);
+
+		$this->assertSame( 1, preg_match( '#<select name="radplapag_station_visualizer".*?</select>\s*</p>\s*</div>\s*<div class="radplapag-form-row">\s*<p class="radplapag-field-wrap">\s*<label for="radplapag_station_static_animation"><strong>Static Animation</strong></label><br>\s*<select name="radplapag_station_static_animation" id="radplapag_station_static_animation" class="radplapag-field-select">.*?</select>\s*</p>\s*<p class="radplapag-field-wrap">\s*<label for="radplapag_station_static_animation_color"><strong>Static Animation Color</strong></label><br>\s*<select name="radplapag_station_static_animation_color" id="radplapag_station_static_animation_color" class="radplapag-field-select">.*?</select>\s*</p>\s*</div>#s', $html ) );
+		preg_match_all( '#<option value="([^"]*)"[^>]*>([^<]*)</option>#', $this->select( $html, 'radplapag_station_static_animation' ), $animations );
+		$this->assertSame( array( 'dots', 'sweep', 'scanner' ), $animations[1] );
+		$this->assertSame( array( 'Dots', 'Sweep', 'Scanner' ), $animations[2] );
+		preg_match_all( '#<option value="([^"]*)"[^>]*>([^<]*)</option>#', $this->select( $html, 'radplapag_station_static_animation_color' ), $colors );
+		$this->assertSame( array( 'red', 'white', 'green', 'blue', 'yellow', 'purple', 'orange', 'pink' ), $colors[1] );
+		$this->assertSame( array( 'Red', 'White', 'Green', 'Blue', 'Yellow', 'Purple', 'Orange', 'Pink' ), $colors[2] );
+		$this->assertSame( array( 'sweep' ), $this->selected( $html, 'radplapag_station_static_animation' ) );
+		$this->assertSame( array( 'blue' ), $this->selected( $html, 'radplapag_station_static_animation_color' ) );
 	}
 
 	/**
@@ -1347,14 +1382,16 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$station = $this->factory_rpp->station(
 			'Test FM',
 			array(
-				'player_page'    => $main,
-				'stream_url'     => 'https://stream.example.test/live.mp3',
-				'theme_color'    => 'blue',
-				'visualizer'     => 'bars',
-				'logo_id'        => $logo,
-				'background_id'  => $bg,
-				'intro_audio_id' => $intro,
-				'schedule'       => array(
+				'player_page'            => $main,
+				'stream_url'             => 'https://stream.example.test/live.mp3',
+				'theme_color'            => 'blue',
+				'visualizer'             => 'bars',
+				'static_animation'       => 'scanner',
+				'static_animation_color' => 'pink',
+				'logo_id'                => $logo,
+				'background_id'          => $bg,
+				'intro_audio_id'         => $intro,
+				'schedule'               => array(
 					'monday'    => array(
 						array(
 							'program_id' => $night,

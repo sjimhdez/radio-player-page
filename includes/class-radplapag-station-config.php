@@ -54,7 +54,8 @@ class Radplapag_Station_Config {
 	 * @since 3.6.0 Adds show_song (ADR 0068).
 	 * @since 3.8.0 Adds seo_title and seo_description (ADR 0086).
 	 * @since 3.8.0 Adds show_site_link (ADR 0085).
-	 * @return array Keys: id, stream_url, player_page, station_title, hide_title, show_song, show_site_link, seo_title, seo_description, background_id, logo_id, intro_audio_id, theme_color, visualizer, schedule.
+	 * @since 3.10.0 Adds static_animation and static_animation_color (ADR 0120).
+	 * @return array Keys: id, stream_url, player_page, station_title, hide_title, show_song, show_site_link, seo_title, seo_description, background_id, logo_id, intro_audio_id, theme_color, visualizer, static_animation, static_animation_color, schedule.
 	 */
 	public function to_array(): array {
 		return \RadioPlayerPage\WP\Station_Repository::row( $this->post );

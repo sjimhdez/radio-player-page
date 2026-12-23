@@ -914,6 +914,22 @@ test.describe( 'player block: theme colors', () => {
 		} );
 	} );
 
+	test( 'paints an accent with alpha and takes the white icon for it', async ( {
+		page,
+	} ) => {
+		await openBlockPage( page, 'blocks-color-formats' );
+		const { button } = card( page );
+
+		// #000000bf, a theme palette color that only six-digit hex lost (ADR 0119).
+		await expect( button ).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0.75)'
+		);
+		await expect(
+			button.locator( '.wp-block-radplapag-player__icon' )
+		).toHaveCSS( 'background-color', 'rgb(255, 255, 255)' );
+	} );
+
 	for ( const [ slug, indexes ] of [
 		[ 'player-block-mp3', [ 0 ] ],
 		[ 'player-block-colors', [ 0, 2 ] ],

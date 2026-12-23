@@ -234,6 +234,36 @@ function radplapag_register_station_meta() {
 
 	register_post_meta(
 		$post_type,
+		'radplapag_station_static_animation',
+		array(
+			'type'              => 'string',
+			'description'       => __( 'Static animation key.', 'radio-player-page' ),
+			'single'            => true,
+			'sanitize_callback' => 'sanitize_key',
+			'auth_callback'     => function () {
+				return current_user_can( 'manage_options' );
+			},
+			'show_in_rest'      => true,
+		)
+	);
+
+	register_post_meta(
+		$post_type,
+		'radplapag_station_static_animation_color',
+		array(
+			'type'              => 'string',
+			'description'       => __( 'Static animation color key.', 'radio-player-page' ),
+			'single'            => true,
+			'sanitize_callback' => 'sanitize_key',
+			'auth_callback'     => function () {
+				return current_user_can( 'manage_options' );
+			},
+			'show_in_rest'      => true,
+		)
+	);
+
+	register_post_meta(
+		$post_type,
 		'radplapag_station_schedule',
 		array(
 			'type'          => 'string',
@@ -385,25 +415,31 @@ function radplapag_add_station_meta_boxes() {
 function radplapag_render_station_details_meta_box( $post ) {
 	wp_nonce_field( 'radplapag_station_meta', 'radplapag_station_meta_nonce' );
 
-	$stream_url     = get_post_meta( $post->ID, 'radplapag_station_stream_url', true );
-	$player_page    = (int) get_post_meta( $post->ID, 'radplapag_station_player_page', true );
-	$background_id  = (int) get_post_meta( $post->ID, 'radplapag_station_background_id', true );
-	$logo_id        = (int) get_post_meta( $post->ID, 'radplapag_station_logo_id', true );
-	$intro_audio_id = (int) get_post_meta( $post->ID, 'radplapag_station_intro_audio_id', true );
-	$theme          = get_post_meta( $post->ID, 'radplapag_station_theme_color', true );
-	$visualizer     = get_post_meta( $post->ID, 'radplapag_station_visualizer', true );
-	$hide_title     = (bool) get_post_meta( $post->ID, 'radplapag_station_hide_title', true );
-	$show_song      = (bool) get_post_meta( $post->ID, 'radplapag_station_show_song', true );
-	$show_site_link = (bool) get_post_meta( $post->ID, 'radplapag_station_show_site_link', true );
+	$stream_url      = get_post_meta( $post->ID, 'radplapag_station_stream_url', true );
+	$player_page     = (int) get_post_meta( $post->ID, 'radplapag_station_player_page', true );
+	$background_id   = (int) get_post_meta( $post->ID, 'radplapag_station_background_id', true );
+	$logo_id         = (int) get_post_meta( $post->ID, 'radplapag_station_logo_id', true );
+	$intro_audio_id  = (int) get_post_meta( $post->ID, 'radplapag_station_intro_audio_id', true );
+	$theme           = get_post_meta( $post->ID, 'radplapag_station_theme_color', true );
+	$visualizer      = get_post_meta( $post->ID, 'radplapag_station_visualizer', true );
+	$animation       = get_post_meta( $post->ID, 'radplapag_station_static_animation', true );
+	$animation_color = get_post_meta( $post->ID, 'radplapag_station_static_animation_color', true );
+	$hide_title      = (bool) get_post_meta( $post->ID, 'radplapag_station_hide_title', true );
+	$show_song       = (bool) get_post_meta( $post->ID, 'radplapag_station_show_song', true );
+	$show_site_link  = (bool) get_post_meta( $post->ID, 'radplapag_station_show_site_link', true );
 
 	// Mixed content (C13). The notice is printed hidden too, so the JS can show it while typing.
-	$stream_url   = is_string( $stream_url ) ? esc_url( $stream_url ) : '';
-	$site_scheme  = (string) wp_parse_url( home_url(), PHP_URL_SCHEME );
-	$mixed        = 'https' === $site_scheme && 'http' === wp_parse_url( $stream_url, PHP_URL_SCHEME );
-	$valid_themes = array( 'neutral', 'blue', 'green', 'red', 'orange', 'yellow', 'purple', 'pink' );
-	$theme        = in_array( $theme, $valid_themes, true ) ? $theme : 'neutral';
-	$valid_viz    = array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' );
-	$visualizer   = in_array( $visualizer, $valid_viz, true ) ? $visualizer : 'oscilloscope';
+	$stream_url      = is_string( $stream_url ) ? esc_url( $stream_url ) : '';
+	$site_scheme     = (string) wp_parse_url( home_url(), PHP_URL_SCHEME );
+	$mixed           = 'https' === $site_scheme && 'http' === wp_parse_url( $stream_url, PHP_URL_SCHEME );
+	$valid_themes    = array( 'neutral', 'blue', 'green', 'red', 'orange', 'yellow', 'purple', 'pink' );
+	$theme           = in_array( $theme, $valid_themes, true ) ? $theme : 'neutral';
+	$valid_viz       = array( 'oscilloscope', 'bars', 'particles', 'waterfall', 'amplitude-bars' );
+	$visualizer      = in_array( $visualizer, $valid_viz, true ) ? $visualizer : 'oscilloscope';
+	$animations      = \RadioPlayerPage\Data\Station::STATIC_ANIMATIONS;
+	$animation       = in_array( $animation, $animations, true ) ? $animation : $animations[0];
+	$anim_colors     = \RadioPlayerPage\Data\Station::STATIC_ANIMATION_COLORS;
+	$animation_color = in_array( $animation_color, $anim_colors, true ) ? $animation_color : $anim_colors[0];
 
 	$pages = get_pages( array( 'post_status' => 'publish' ) );
 	$pages = is_array( $pages ) ? $pages : array();
@@ -447,6 +483,22 @@ function radplapag_render_station_details_meta_box( $post ) {
 		'yellow'  => __( 'Yellow', 'radio-player-page' ),
 		'purple'  => __( 'Purple', 'radio-player-page' ),
 		'pink'    => __( 'Pink', 'radio-player-page' ),
+	);
+
+	$animation_labels       = array(
+		'dots'    => __( 'Dots', 'radio-player-page' ),
+		'sweep'   => __( 'Sweep', 'radio-player-page' ),
+		'scanner' => __( 'Scanner', 'radio-player-page' ),
+	);
+	$animation_color_labels = array(
+		'red'    => __( 'Red', 'radio-player-page' ),
+		'white'  => __( 'White', 'radio-player-page' ),
+		'green'  => __( 'Green', 'radio-player-page' ),
+		'blue'   => __( 'Blue', 'radio-player-page' ),
+		'yellow' => __( 'Yellow', 'radio-player-page' ),
+		'purple' => __( 'Purple', 'radio-player-page' ),
+		'orange' => __( 'Orange', 'radio-player-page' ),
+		'pink'   => __( 'Pink', 'radio-player-page' ),
 	);
 	?>
 	<div class="radplapag-form-row">
@@ -506,6 +558,24 @@ function radplapag_render_station_details_meta_box( $post ) {
 				<option value="waterfall" <?php selected( $visualizer, 'waterfall' ); ?>><?php esc_html_e( 'Amplitude Waterfall', 'radio-player-page' ); ?></option>
 				<option value="amplitude-bars" <?php selected( $visualizer, 'amplitude-bars' ); ?>><?php esc_html_e( 'Amplitude Bars', 'radio-player-page' ); ?></option>
 				<option value="particles" <?php selected( $visualizer, 'particles' ); ?>><?php esc_html_e( 'Spectral Particles', 'radio-player-page' ); ?></option>
+			</select>
+		</p>
+	</div>
+	<div class="radplapag-form-row">
+		<p class="radplapag-field-wrap">
+			<label for="radplapag_station_static_animation"><strong><?php esc_html_e( 'Static Animation', 'radio-player-page' ); ?></strong></label><br>
+			<select name="radplapag_station_static_animation" id="radplapag_station_static_animation" class="radplapag-field-select">
+				<?php foreach ( $animations as $value ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $animation, $value ); ?>><?php echo esc_html( $animation_labels[ $value ] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+		<p class="radplapag-field-wrap">
+			<label for="radplapag_station_static_animation_color"><strong><?php esc_html_e( 'Static Animation Color', 'radio-player-page' ); ?></strong></label><br>
+			<select name="radplapag_station_static_animation_color" id="radplapag_station_static_animation_color" class="radplapag-field-select">
+				<?php foreach ( $anim_colors as $value ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $animation_color, $value ); ?>><?php echo esc_html( $animation_color_labels[ $value ] ); ?></option>
+				<?php endforeach; ?>
 			</select>
 		</p>
 	</div>
@@ -755,6 +825,12 @@ function radplapag_save_station_meta( $post_id ) {
 		'show_site_link' => isset( $_POST['radplapag_station_show_site_link'] ),
 		'schedule'       => array(),
 	);
+	// A static animation field missing from the form keeps the stored value (ADR 0120).
+	foreach ( array( 'static_animation', 'static_animation_color' ) as $key ) {
+		if ( isset( $_POST[ 'radplapag_station_' . $key ] ) ) {
+			$input[ $key ] = sanitize_key( wp_unslash( $_POST[ 'radplapag_station_' . $key ] ) );
+		}
+	}
 	// A SEO field missing from the form (its box removed) keeps the stored value (ADR 0086).
 	foreach ( array( 'seo_title', 'seo_description' ) as $key ) {
 		if ( isset( $_POST[ 'radplapag_station_' . $key ] ) ) {

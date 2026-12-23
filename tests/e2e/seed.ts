@@ -44,6 +44,8 @@ export type SeedUrlKey =
 	| 'visualizer-particles'
 	| 'visualizer-waterfall'
 	| 'visualizer-amplitude-bars'
+	| 'static-sweep'
+	| 'static-scanner'
 	| 'draft'
 	| 'password'
 	| 'not-a-page'
@@ -69,6 +71,7 @@ export type SeedUrlKey =
 	| 'now-playing-layout'
 	| 'blocks-on-air-color'
 	| 'blocks-on-air-color-themed'
+	| 'blocks-color-formats'
 	| 'schedule-layout'
 	| 'programs-list-layout';
 

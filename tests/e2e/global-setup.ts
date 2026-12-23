@@ -111,6 +111,17 @@ export default async function globalSetup( config: FullConfig ) {
 		} ),
 		'--format=json'
 	);
+	// The media frame opens on "Upload files" until the user has browsed the
+	// library once (K141). WordPress copies this meta into the wp-settings
+	// cookie at login, so it is stored before saveAdminState().
+	wpCli(
+		'user',
+		'meta',
+		'update',
+		'admin',
+		'wp_user-settings',
+		'libraryContent=browse'
+	);
 	wpCli( 'plugin', 'activate', 'radio-player-page' );
 	wpCli( 'eval-file', `${ PLUGIN_DIR }/scripts/fixtures/seed.php` );
 

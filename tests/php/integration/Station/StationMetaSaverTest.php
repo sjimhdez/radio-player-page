@@ -642,6 +642,58 @@ final class StationMetaSaverTest extends WP_UnitTestCase {
 		$this->assertFalse( metadata_exists( 'post', $this->station, 'radplapag_station_show_site_link' ) );
 	}
 
+	// Static animation and its color (ADR 0120).
+
+	/**
+	 * Given, the static animation and its color are written right after the
+	 * visualizer, through sanitize_key() and their lists.
+	 */
+	public function test_static_animation_fields_are_written_after_the_visualizer() {
+		$writes = $this->save_and_record_writes(
+			array(
+				'static_animation'       => 'Sweep ',
+				'static_animation_color' => 'blue',
+			)
+		);
+
+		$this->assertSame( 'sweep', $this->meta( 'static_animation' ) );
+		$this->assertSame( 'blue', $this->meta( 'static_animation_color' ) );
+		$visualizer = array_search( 'added_post_meta:radplapag_station_visualizer', $writes, true );
+		$this->assertSame( 'added_post_meta:radplapag_station_static_animation', $writes[ $visualizer + 1 ] );
+		$this->assertSame( 'added_post_meta:radplapag_station_static_animation_color', $writes[ $visualizer + 2 ] );
+	}
+
+	/**
+	 * Values off the lists are written as the defaults, `dots` and `red`.
+	 */
+	public function test_off_list_static_animation_fields_are_written_as_the_defaults() {
+		Station_Meta_Saver::save(
+			$this->station,
+			array(
+				'static_animation'       => 'wave',
+				'static_animation_color' => 3,
+			)
+		);
+
+		$this->assertSame( 'dots', $this->meta( 'static_animation' ) );
+		$this->assertSame( 'red', $this->meta( 'static_animation_color' ) );
+	}
+
+	/**
+	 * Without the keys in the input, the stored values are kept and nothing is written.
+	 */
+	public function test_missing_static_animation_fields_keep_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_static_animation', 'scanner' );
+		update_post_meta( $this->station, 'radplapag_station_static_animation_color', 'green' );
+
+		$writes = $this->save_and_record_writes( array() );
+
+		$this->assertNotContains( 'updated_post_meta:radplapag_station_static_animation', $writes );
+		$this->assertNotContains( 'updated_post_meta:radplapag_station_static_animation_color', $writes );
+		$this->assertSame( 'scanner', $this->meta( 'static_animation' ) );
+		$this->assertSame( 'green', $this->meta( 'static_animation_color' ) );
+	}
+
 	// SEO title and description (ADR 0086).
 
 	/**

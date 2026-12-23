@@ -2,7 +2,7 @@
 /**
  * External dependencies
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 /**
  * Internal dependencies
@@ -12,6 +12,7 @@ import {
 	chipWarning,
 	contrastRatio,
 	parseColor,
+	resolveColor,
 } from '../../../blocks/schedule/src/contrast.js';
 
 // The colors the editor of the schedule block checks for contrast (ADR 0113): the
@@ -79,5 +80,74 @@ describe( 'schedule contrast', () => {
 		expect(
 			chipWarning( { chip: '#b71c1c', background: '#ffffff' } )
 		).toBe( false );
+	} );
+} );
+
+/**
+ * A block in a fake canvas whose browser resolves any color to one value.
+ *
+ * @param {string}  computed What getComputedStyle() gives for the probe.
+ * @param {boolean} valid    Whether the browser takes the value as a color.
+ * @return {Object} The block, its probe and its document.
+ */
+function canvas( computed, valid = true ) {
+	const probe = {
+		style: {
+			value: '',
+			set color( value ) {
+				this.value = valid ? value : '';
+			},
+			get color() {
+				return this.value;
+			},
+		},
+		remove: vi.fn(),
+	};
+	const document = {
+		createElement: () => probe,
+		body: { appendChild: vi.fn() },
+		defaultView: { getComputedStyle: () => ( { color: computed } ) },
+	};
+	return { element: { ownerDocument: document }, probe, document };
+}
+
+// Colors of any format are resolved by the browser before they are measured, so
+// the panel warns about them too; what it cannot give as rgb() does not warn
+// (ADR 0119).
+describe( 'resolveColor', () => {
+	it.each( [
+		[ '#ffff00bf', 'rgba(255, 255, 0, 0.75)' ],
+		[ 'rgb(255 255 0)', 'rgb(255, 255, 0)' ],
+		[ 'hsl(60 100% 50%)', 'rgb(255, 255, 0)' ],
+		[ 'yellow', 'rgb(255, 255, 0)' ],
+	] )( 'resolves %s to a color that warns on white', ( value, computed ) => {
+		const { element, probe, document } = canvas( computed );
+
+		const chip = resolveColor( value, element );
+
+		expect( chip ).toBe( computed );
+		expect( chipWarning( { chip, background: '#ffffff' } ) ).toBe( true );
+		expect( document.body.appendChild ).toHaveBeenCalledWith( probe );
+		expect( probe.remove ).toHaveBeenCalled();
+	} );
+
+	it( 'gives null for what the browser does not give as rgb()', () => {
+		const { element } = canvas( 'oklch(0.9 0.1 100)' );
+
+		expect( resolveColor( 'oklch(90% 0.1 100)', element ) ).toBeNull();
+	} );
+
+	it( 'gives null for a value the browser does not take', () => {
+		const { element, document } = canvas( 'rgb(0, 0, 0)', false );
+
+		expect( resolveColor( 'reddish', element ) ).toBeNull();
+		expect( document.body.appendChild ).not.toHaveBeenCalled();
+	} );
+
+	it( 'gives null without the canvas and an empty string without a color', () => {
+		expect( resolveColor( '#ffff00', null ) ).toBeNull();
+		expect( resolveColor( '', canvas( 'rgb(0, 0, 0)' ).element ) ).toBe(
+			''
+		);
 	} );
 } );
