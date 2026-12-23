@@ -51,18 +51,19 @@ final class Theme_Colors {
 	 * the higher WCAG contrast with it; black on a tie, as before (ADR 0114).
 	 *
 	 * @since 3.9.0
+	 * @since 3.10.0 Reads the accent with Css_Color::rgb() (ADR 0119).
 	 *
-	 * @param string $hex Accent as a three- or six-digit hex color.
-	 * @return string '#000000' or '#ffffff'; black for anything else.
+	 * @param string $color Accent as a CSS color; its alpha does not count.
+	 * @return string '#000000' or '#ffffff'; black for a color it cannot read.
 	 */
-	public static function icon_for( string $hex ): string {
-		if ( ! preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $hex, $match ) ) {
+	public static function icon_for( string $color ): string {
+		$rgb = Css_Color::rgb( $color );
+		if ( null === $rgb ) {
 			return '#000000';
 		}
-		$digits = 3 === strlen( $match[1] ) ? preg_replace( '/(.)/', '$1$1', $match[1] ) : $match[1];
 		$linear = array();
-		foreach ( str_split( (string) $digits, 2 ) as $pair ) {
-			$c        = hexdec( $pair ) / 255;
+		foreach ( $rgb as $channel ) {
+			$c        = $channel / 255;
 			$linear[] = $c <= 0.04045 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4;
 		}
 		$luminance = 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];

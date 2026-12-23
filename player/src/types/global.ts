@@ -41,6 +41,13 @@ export interface Schedule {
   sunday?: ScheduleEntry[]
 }
 
+/** The static animations the admin offers (ADR 0120) */
+export type StaticAnimationId = 'dots' | 'sweep' | 'scanner'
+
+/** The static animation colors the admin offers, from the theme palette (ADR 0120) */
+export type StaticAnimationColorId =
+  'red' | 'white' | 'green' | 'blue' | 'yellow' | 'purple' | 'orange' | 'pink'
+
 /**
  * The plugin configuration (RADPLAPAG_CONFIG), without the programs and the schedule,
  * which come in RADPLAPAG_PROGRAMS and RADPLAPAG_SCHEDULE.
@@ -66,6 +73,10 @@ export interface PluginConfig {
   themeColor: 'neutral' | 'blue' | 'green' | 'red' | 'orange' | 'yellow' | 'purple' | 'pink'
   /** Visualizer ID (validated against whitelist, defaults to 'oscilloscope') */
   visualizer: 'oscilloscope' | 'bars' | 'particles' | 'waterfall' | 'amplitude-bars'
+  /** Static animation ID, shown while playing without a visualizer (defaults to 'dots'; ADR 0120) */
+  staticAnimation?: StaticAnimationId
+  /** Static animation color ID, not a hex (defaults to 'red'; ADR 0120) */
+  staticAnimationColor?: StaticAnimationColorId
   /** Site offset in hours from UTC, fixed when the page is served; fallback without timezone */
   timezoneOffset: number
   /** Site IANA time zone, or null when the site uses a manual offset (ADR 0046) */
@@ -92,6 +103,10 @@ export interface ResolvedConfig extends PluginConfig {
   hideTitle: boolean
   /** Only true when RADPLAPAG_CONFIG.showSong is exactly true */
   showSong: boolean
+  /** One of the whitelist; 'dots' otherwise */
+  staticAnimation: StaticAnimationId
+  /** One of the whitelist; 'red' otherwise */
+  staticAnimationColor: StaticAnimationColorId
   /** Only with an http(s) url; null otherwise */
   siteLink: SiteLink | null
   /** Site IANA time zone, only when Intl accepts it */

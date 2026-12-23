@@ -12,7 +12,9 @@
  *
  * Each violation has an `id` (`RM-NN`, or `RM-NN:<subject>` when a rule can be
  * broken more than once), stable when lines move, for the baseline of
- * tests/js/readme.test.js.
+ * tests/js/readme.test.js. Its severity is `error`, `warning` or
+ * `recommendation`: recommendations (the size, RM-44, and a word repeated
+ * 31–49 times, RM-48) are printed but never enter the baseline (ADR 0117).
  *
  * Usage: node scripts/check-readme.mjs [plugin-dir] [--json]
  * Exits with 1 when there is an error.
@@ -56,9 +58,9 @@ const RULES = {
 	'RM-40': { severity: 'warning', source: 'P' },
 	'RM-41': { severity: 'warning', source: 'EX' },
 	'RM-43': { severity: 'warning', source: 'P' },
-	'RM-44': { severity: 'warning', source: 'HR' },
+	'RM-44': { severity: 'recommendation', source: 'HR' },
 	'RM-47': { severity: 'error', source: 'G4' },
-	'RM-48': { severity: 'warning', source: 'KS' },
+	'RM-48': { severity: 'recommendation', source: 'KS' },
 	'RM-61': { severity: 'warning', source: 'SG' },
 	'RM-64': { severity: 'warning', source: 'SG' },
 	'RM-69': { severity: 'error', source: 'PRJ' },
@@ -1063,7 +1065,7 @@ function checkProse( readme, report ) {
 				1,
 				`"${ word }" appears ${ times } times; more than ${ REPEAT_WARNING } looks like keyword stuffing.`,
 				word,
-				times >= REPEAT_ERROR ? 'error' : 'warning'
+				times >= REPEAT_ERROR ? 'error' : 'recommendation'
 			);
 		}
 	}
@@ -1156,6 +1158,7 @@ export function checkPluginDir( dir ) {
 
 /**
  * Compares violations with a baseline of ids (tests/js/readme-baseline.json).
+ * Recommendations are left out (ADR 0117).
  *
  * @param {Object[]} found    Violations.
  * @param {string[]} baseline Ids allowed today.
@@ -1163,7 +1166,9 @@ export function checkPluginDir( dir ) {
  *                  that no longer happen.
  */
 export function compareWithBaseline( found, baseline ) {
-	const ids = found.map( ( v ) => v.id );
+	const ids = found
+		.filter( ( v ) => v.severity !== 'recommendation' )
+		.map( ( v ) => v.id );
 	return {
 		added: ids.filter( ( id ) => ! baseline.includes( id ) ),
 		gone: baseline.filter( ( id ) => ! ids.includes( id ) ),

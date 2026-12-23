@@ -84,11 +84,43 @@ final class ThemeColorsTest extends TestCase {
 	}
 
 	/**
-	 * Something that is not a hex color gets the black icon of before.
+	 * The icon reads the accent in any format Css_Color::rgb() takes, without
+	 * its alpha (ADR 0119).
+	 *
+	 * @dataProvider readable_formats
+	 *
+	 * @param string $accent Accent of the button.
+	 * @param string $icon   Expected icon color.
 	 */
-	public function test_icon_for_an_unreadable_color_is_black() {
-		$this->assertSame( '#000000', Theme_Colors::icon_for( 'rgb(0, 0, 0)' ) );
-		$this->assertSame( '#000000', Theme_Colors::icon_for( '' ) );
+	public function test_icon_for_an_accent_in_another_format( string $accent, string $icon ) {
+		$this->assertSame( $icon, Theme_Colors::icon_for( $accent ) );
+	}
+
+	/**
+	 * Accents in the formats a theme palette can hold.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function readable_formats(): array {
+		return array(
+			'hex 8'          => array( '#000000bf', '#ffffff' ),
+			'hex 4'          => array( '#fffa', '#000000' ),
+			'rgb commas'     => array( 'rgb(0, 0, 0)', '#ffffff' ),
+			'rgb with alpha' => array( 'rgb(255 255 255 / 50%)', '#000000' ),
+			'hsl'            => array( 'hsl(240 100% 25%)', '#ffffff' ),
+			'dark name'      => array( 'navy', '#ffffff' ),
+			'light name'     => array( 'white', '#000000' ),
+		);
+	}
+
+	/**
+	 * A color the class cannot read gets the black icon of before; rgb() is
+	 * read since ADR 0119.
+	 */
+	public function test_icon_for_a_color_it_cannot_read_is_black() {
+		foreach ( array( 'oklch(30% 0.1 250)', 'var(--x)', 'color-mix(in srgb, navy 50%, white)', '' ) as $accent ) {
+			$this->assertSame( '#000000', Theme_Colors::icon_for( $accent ), $accent );
+		}
 	}
 
 	/**

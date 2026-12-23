@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Radio Player Page
  * Description: Give each radio station its own player page with a weekly schedule. Plays Icecast, Shoutcast, HLS, and DASH streams.
- * Version: 3.9.0
+ * Version: 3.10.0
  * Author: Santiago Jiménez H.
  * Author URI: https://santiagojimenez.dev
  * Requires at least: 6.6
@@ -22,7 +22,7 @@ if ( ! defined( 'RADPLAPAG_PLUGIN_FILE' ) ) {
 
 // Same as the Version header; tests/js/release-version.test.js checks it (ADR 0053).
 if ( ! defined( 'RADPLAPAG_VERSION' ) ) {
-	define( 'RADPLAPAG_VERSION', '3.9.0' );
+	define( 'RADPLAPAG_VERSION', '3.10.0' );
 }
 
 /**
@@ -90,6 +90,7 @@ add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_schedule_block_edi
 add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_programs_list_block_editor_assets' );
 add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_now_playing_block_editor_assets' );
 add_action( 'enqueue_block_editor_assets', 'radplapag_enqueue_player_block_editor_assets' );
+add_filter( 'safecss_filter_attr_allow_css', 'radplapag_allow_block_color_css', 10, 2 );
 
 /**
  * Registers the Radio Schedule WordPress block.
@@ -213,6 +214,25 @@ function radplapag_register_player_block(): void {
 }
 
 /**
+ * Keeps the chip and accent colors of the blocks in their wrapper style.
+ *
+ * Core drops a declaration with a function such as rgb() or oklch() from the
+ * style attribute; this allows it only for the block color variables, with a
+ * value that Css_Color::sanitize() takes once core has removed its var() and
+ * calc() calls, which core allows on its own (ADR 0119). It runs on every
+ * safecss_filter_attr() of the site, but never drops what core allowed.
+ *
+ * @since 3.10.0
+ *
+ * @param bool   $allow_css       Whether core found the declaration safe.
+ * @param string $css_test_string The declaration being tested.
+ * @return bool
+ */
+function radplapag_allow_block_color_css( $allow_css, $css_test_string ): bool {
+	return (bool) $allow_css || \RadioPlayerPage\Player\Css_Color::is_block_color_declaration( (string) $css_test_string );
+}
+
+/**
  * Enqueues the Radio Player block editor script and localizes station list.
  *
  * @since 3.8.0
@@ -249,13 +269,14 @@ function radplapag_enqueue_player_block_editor_assets(): void {
  * @since 3.6.0 Adds show_song (ADR 0068).
  * @since 3.8.0 Adds seo_title and seo_description (ADR 0086).
  * @since 3.8.0 Adds show_site_link (ADR 0085).
+ * @since 3.10.0 Adds static_animation and static_animation_color (ADR 0120).
  *
  * @return array<mixed>|false Station configuration array with keys: 'id', 'stream_url',
  *                            'player_page', 'station_title', 'hide_title', 'show_song',
  *                            'show_site_link',
  *                            'seo_title', 'seo_description',
  *                            'background_id', 'logo_id', 'intro_audio_id', 'theme_color',
- *                            'visualizer' and
+ *                            'visualizer', 'static_animation', 'static_animation_color' and
  *                            'schedule' (the row of radplapag_get_stations()).
  *                     Returns false if no matching station is found for the current page.
  */
@@ -276,7 +297,7 @@ function radplapag_get_station_for_current_page() {
  * HTML document with all necessary scripts and styles.
  *
  * The function sets global JavaScript variables for the React app:
- * - window.RADPLAPAG_CONFIG: stream URL, site title, theme, visualizer, media URLs, timezone, admin diagnostics (no schedule).
+ * - window.RADPLAPAG_CONFIG: stream URL, site title, theme, visualizer, static animation and its color, media URLs, timezone, admin diagnostics (no schedule).
  * - window.RADPLAPAG_PROGRAMS: array of { id, name, logoUrl } for relational resolution.
  * - window.RADPLAPAG_SCHEDULE: weekly schedule as { day: [ { program_id (string ID), start, end, is_rerun }, ... ] } (relational).
  * The React app resolves program name/logo from RADPLAPAG_PROGRAMS by matching program_id (unique string ID) to avoid duplicating data.

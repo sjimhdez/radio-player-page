@@ -24,18 +24,20 @@ final class GlobalsBuilderTest extends TestCase {
 	 */
 	private static function station(): array {
 		return array(
-			'id'             => 7,
-			'station_title'  => 'Radio One',
-			'hide_title'     => false,
-			'show_song'      => false,
-			'stream_url'     => 'https://example.com/stream.mp3',
-			'player_page'    => 10,
-			'background_id'  => 3,
-			'logo_id'        => 4,
-			'intro_audio_id' => 5,
-			'theme_color'    => 'blue',
-			'visualizer'     => 'bars',
-			'schedule'       => array(),
+			'id'                     => 7,
+			'station_title'          => 'Radio One',
+			'hide_title'             => false,
+			'show_song'              => false,
+			'stream_url'             => 'https://example.com/stream.mp3',
+			'player_page'            => 10,
+			'background_id'          => 3,
+			'logo_id'                => 4,
+			'intro_audio_id'         => 5,
+			'theme_color'            => 'blue',
+			'visualizer'             => 'bars',
+			'static_animation'       => 'scanner',
+			'static_animation_color' => 'green',
+			'schedule'               => array(),
 		);
 	}
 
@@ -98,21 +100,23 @@ final class GlobalsBuilderTest extends TestCase {
 	}
 
 	/**
-	 * A full station gives every key of RADPLAPAG_CONFIG, in the order of 3.4.2 plus the keys added later (adminDiagnostics: ADR 0065).
+	 * A full station gives every key of RADPLAPAG_CONFIG, in the order of 3.4.2 plus the keys added later (adminDiagnostics: ADR 0065; staticAnimation and staticAnimationColor after visualizer: ADR 0120).
 	 */
 	public function test_config_with_a_full_station() {
 		$this->assertSame(
 			array(
 				'streamUrl'       => 'https://example.com/stream.mp3',
-				'siteTitle'       => 'Radio One',
-				'hideTitle'       => false,
-				'showSong'        => false,
-				'siteLink'        => null,
-				'backgroundImage' => 'https://example.com/bg.jpg',
-				'logoImage'       => 'https://example.com/logo.png',
-				'introAudioUrl'   => 'https://example.com/intro.mp3',
-				'themeColor'      => 'blue',
-				'visualizer'      => 'bars',
+				'siteTitle'            => 'Radio One',
+				'hideTitle'            => false,
+				'showSong'             => false,
+				'siteLink'             => null,
+				'backgroundImage'      => 'https://example.com/bg.jpg',
+				'logoImage'            => 'https://example.com/logo.png',
+				'introAudioUrl'        => 'https://example.com/intro.mp3',
+				'themeColor'           => 'blue',
+				'visualizer'           => 'bars',
+				'staticAnimation'      => 'scanner',
+				'staticAnimationColor' => 'green',
 				'timezoneOffset'   => 0,
 				'timezone'         => 'UTC',
 				'adminDiagnostics' => null,
@@ -256,6 +260,31 @@ final class GlobalsBuilderTest extends TestCase {
 		$config = self::config( $station );
 		$this->assertSame( 'neutral', $config['themeColor'] );
 		$this->assertSame( 'oscilloscope', $config['visualizer'] );
+	}
+
+	/**
+	 * The static animation and its color go through sanitize_key() and their lists;
+	 * off the lists or missing, `dots` and `red` (ADR 0120).
+	 */
+	public function test_static_animation_whitelists() {
+		$station = self::station();
+
+		$station['static_animation']       = 'Sweep';
+		$station['static_animation_color'] = 'WHITE';
+		$config                            = self::config( $station );
+		$this->assertSame( 'sweep', $config['staticAnimation'] );
+		$this->assertSame( 'white', $config['staticAnimationColor'] );
+
+		$station['static_animation']       = 'wave';
+		$station['static_animation_color'] = 'neutral';
+		$config                            = self::config( $station );
+		$this->assertSame( 'dots', $config['staticAnimation'] );
+		$this->assertSame( 'red', $config['staticAnimationColor'] );
+
+		unset( $station['static_animation'], $station['static_animation_color'] );
+		$config = self::config( $station );
+		$this->assertSame( 'dots', $config['staticAnimation'] );
+		$this->assertSame( 'red', $config['staticAnimationColor'] );
 	}
 
 	/**

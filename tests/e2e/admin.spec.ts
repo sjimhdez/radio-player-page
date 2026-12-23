@@ -250,6 +250,71 @@ test.describe( 'admin: create and save', () => {
 		).toBeVisible();
 	} );
 
+	test( 'the static animation and its color sit in a row below the visualizer and keep their values after saving (ADR 0120)', async ( {
+		page,
+	} ) => {
+		await page.goto( `/wp-admin/post.php?post=${ stationId }&action=edit` );
+		const animation = page.getByLabel( 'Static Animation', {
+			exact: true,
+		} );
+		const color = page.getByLabel( 'Static Animation Color' );
+		// The station was created with the form: the defaults were written.
+		await expect( animation ).toHaveValue( 'dots' );
+		await expect( color ).toHaveValue( 'red' );
+		expect( meta( stationId, 'radplapag_station_static_animation' ) ).toBe(
+			'dots'
+		);
+		expect(
+			meta( stationId, 'radplapag_station_static_animation_color' )
+		).toBe( 'red' );
+
+		// Half a row each, below the visualizer (ADR 0067).
+		const visualizerBox = await boxOf(
+			page,
+			'#radplapag_station_visualizer'
+		);
+		const animationBox = await boxOf(
+			page,
+			'#radplapag_station_static_animation'
+		);
+		const colorBox = await boxOf(
+			page,
+			'#radplapag_station_static_animation_color'
+		);
+		expect( animationBox.y ).toBeGreaterThan( visualizerBox.y );
+		expect( Math.abs( colorBox.y - animationBox.y ) ).toBeLessThan( 1 );
+		expect( colorBox.x ).toBeGreaterThan( animationBox.x );
+
+		await animation.selectOption( 'sweep' );
+		await color.selectOption( 'blue' );
+		await page.locator( '#publish' ).click();
+		await page.waitForURL( /post\.php\?post=\d+&action=edit/ );
+
+		await expect( animation ).toHaveValue( 'sweep' );
+		await expect( color ).toHaveValue( 'blue' );
+		expect( meta( stationId, 'radplapag_station_static_animation' ) ).toBe(
+			'sweep'
+		);
+		expect(
+			meta( stationId, 'radplapag_station_static_animation_color' )
+		).toBe( 'blue' );
+
+		await page.goto( wpCli( 'post', 'url', pageId ) );
+		const config = await page.evaluate(
+			() =>
+				(
+					window as unknown as {
+						RADPLAPAG_CONFIG: Record< string, unknown >;
+					}
+				 ).RADPLAPAG_CONFIG
+		);
+		expect( config ).toMatchObject( {
+			visualizer: 'waterfall',
+			staticAnimation: 'sweep',
+			staticAnimationColor: 'blue',
+		} );
+	} );
+
 	test( 'the assigned page is disabled in another station', async ( {
 		page,
 	} ) => {
@@ -1046,7 +1111,8 @@ test.describe( 'admin: station meta box layout', () => {
 
 		await openSeededStation( page );
 		const desktop = await measureRows();
-		expect( desktop.length ).toBe( 4 );
+		// Five rows since the static animation row (ADR 0120).
+		expect( desktop.length ).toBe( 5 );
 		for ( const { row, children } of desktop ) {
 			if ( children.length === 1 ) {
 				expect( children[ 0 ] ).toBeCloseTo( row, 0 );
@@ -1322,7 +1388,7 @@ test.describe( 'admin: welcome audio preview', () => {
 test.describe( "admin: What's New", () => {
 	test.use( { storageState: ADMIN_STATE } );
 
-	test( "opens What's New from the RPP menu, with the two versions", async ( {
+	test( "opens What's New from the RPP menu, with its versions", async ( {
 		page,
 	} ) => {
 		await page.goto( '/wp-admin/' );
@@ -1334,11 +1400,38 @@ test.describe( "admin: What's New", () => {
 			/admin\.php\?page=radplapag-whats-new$/
 		);
 		await expect(
-			page.getByRole( 'heading', { level: 1, name: 'What’s New' } )
+			page.getByRole( 'heading', {
+				level: 1,
+				name: 'What’s New in Radio Player Page',
+			} )
 		).toBeVisible();
-		await expect( page.locator( '.wrap section h2' ) ).toHaveText( [
-			/3\.9/,
-			/3\.8/,
-		] );
+		await expect(
+			page.locator( '.radplapag-whats-new__news section h2' )
+		).toHaveText( [ /3\.10/, /3\.9/ ] );
+	} );
+
+	// Spec 0052 (ADR 0122): a link in the plugin's row, not a notice.
+	test( "opens What's New from the plugin's row on the Plugins screen", async ( {
+		page,
+	} ) => {
+		await page.goto( '/wp-admin/plugins.php' );
+		const links = page
+			.locator( '#the-list' )
+			.getByRole( 'link', { name: 'What’s New' } );
+		await expect( links ).toHaveCount( 1 );
+		await page
+			.locator( 'tr[data-slug="radio-player-page"]' )
+			.getByRole( 'link', { name: 'What’s New' } )
+			.click();
+
+		await expect( page ).toHaveURL(
+			/admin\.php\?page=radplapag-whats-new$/
+		);
+		await expect(
+			page.getByRole( 'heading', {
+				level: 1,
+				name: 'What’s New in Radio Player Page',
+			} )
+		).toBeVisible();
 	} );
 } );

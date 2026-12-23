@@ -36,12 +36,13 @@ final class Field_Sanitizer {
 	 * even when there are errors.
 	 *
 	 * @since 3.5.0
+	 * @since 3.10.0 Adds static_animation and static_animation_color (ADR 0120).
 	 *
-	 * @param array<string, mixed>          $input       Fields by key (stream_url, player_page, background_id, logo_id, intro_audio_id, theme_color, visualizer).
+	 * @param array<string, mixed>          $input       Fields by key (stream_url, player_page, background_id, logo_id, intro_audio_id, theme_color, visualizer, static_animation, static_animation_color).
 	 * @param callable(int): bool           $is_image    Whether an attachment is an image (wp_attachment_is_image()).
 	 * @param callable(int): (string|false) $mime_type   MIME type of an attachment (get_post_mime_type()).
 	 * @param array<mixed>                  $taken_pages Player pages assigned to other stations.
-	 * @return array{values: array{stream_url: string, player_page: int, background_id: int|null, logo_id: int|null, intro_audio_id: int|null, theme_color: string, visualizer: string}, errors: list<string>}
+	 * @return array{values: array{stream_url: string, player_page: int, background_id: int|null, logo_id: int|null, intro_audio_id: int|null, theme_color: string, visualizer: string, static_animation: string, static_animation_color: string}, errors: list<string>}
 	 */
 	public static function sanitize( array $input, callable $is_image, callable $mime_type, array $taken_pages ): array {
 		$stream_url     = $input['stream_url'] ?? '';
@@ -76,13 +77,15 @@ final class Field_Sanitizer {
 
 		return array(
 			'values' => array(
-				'stream_url'     => $stream_url,
-				'player_page'    => $player_page,
-				'background_id'  => $background_id,
-				'logo_id'        => $logo_id,
-				'intro_audio_id' => $intro_audio_id,
-				'theme_color'    => self::allowed( $input['theme_color'] ?? '', Station::THEMES ),
-				'visualizer'     => self::allowed( $input['visualizer'] ?? '', Station::VISUALIZERS ),
+				'stream_url'             => $stream_url,
+				'player_page'            => $player_page,
+				'background_id'          => $background_id,
+				'logo_id'                => $logo_id,
+				'intro_audio_id'         => $intro_audio_id,
+				'theme_color'            => self::allowed( $input['theme_color'] ?? '', Station::THEMES ),
+				'visualizer'             => self::allowed( $input['visualizer'] ?? '', Station::VISUALIZERS ),
+				'static_animation'       => self::allowed( $input['static_animation'] ?? '', Station::STATIC_ANIMATIONS ),
+				'static_animation_color' => self::allowed( $input['static_animation_color'] ?? '', Station::STATIC_ANIMATION_COLORS ),
 			),
 			'errors' => $errors,
 		);

@@ -28,6 +28,21 @@ const VALID_VISUALIZERS = [
   'amplitude-bars',
 ] as const
 
+/** The static animation ids; anything else falls back to the dots (ADR 0120) */
+const VALID_STATIC_ANIMATIONS = ['dots', 'sweep', 'scanner'] as const
+
+/** The static animation color ids; anything else falls back to red (ADR 0120) */
+const VALID_STATIC_ANIMATION_COLORS = [
+  'red',
+  'white',
+  'green',
+  'blue',
+  'yellow',
+  'purple',
+  'orange',
+  'pink',
+] as const
+
 /** Whether Intl accepts the value as an IANA time zone (ADR 0046) */
 function isValidTimezone(timezone: unknown): timezone is string {
   if (typeof timezone !== 'string' || timezone === '') {
@@ -90,6 +105,12 @@ export function readConfig({ config, programs, schedule }: RawGlobals): Resolved
       ? config.visualizer
       : 'oscilloscope'
 
+  const staticAnimation = VALID_STATIC_ANIMATIONS.find((id) => id === config?.staticAnimation)
+
+  const staticAnimationColor = VALID_STATIC_ANIMATION_COLORS.find(
+    (id) => id === config?.staticAnimationColor,
+  )
+
   // The offsets that exist on Earth, UTC-12 to UTC+14; UTC otherwise.
   const timezoneOffset =
     typeof config?.timezoneOffset === 'number' &&
@@ -117,6 +138,8 @@ export function readConfig({ config, programs, schedule }: RawGlobals): Resolved
     introAudioUrl: config?.introAudioUrl || undefined,
     themeColor,
     visualizer,
+    staticAnimation: staticAnimation ?? 'dots',
+    staticAnimationColor: staticAnimationColor ?? 'red',
     timezoneOffset,
     timezone,
     adminDiagnostics: readAdminDiagnostics(config?.adminDiagnostics),

@@ -38,9 +38,10 @@ final class Station_Meta_Saver {
 	 * @since 3.6.0 Saves the show song meta (ADR 0068).
 	 * @since 3.8.0 Saves the SEO title and description (ADR 0086).
 	 * @since 3.8.0 Saves the show site link meta (ADR 0085).
+	 * @since 3.10.0 Saves the static animation and its color, when given (ADR 0120).
 	 *
 	 * @param int                  $post_id Station post ID.
-	 * @param array<string, mixed> $input   Unslashed form fields by key (stream_url, player_page, background_id, logo_id, intro_audio_id, theme_color, visualizer, hide_title, show_song, show_site_link, schedule, and seo_title and seo_description, already sanitized); a missing key reads as a form without that field, which for the SEO fields keeps the stored value.
+	 * @param array<string, mixed> $input   Unslashed form fields by key (stream_url, player_page, background_id, logo_id, intro_audio_id, theme_color, visualizer, static_animation, static_animation_color, hide_title, show_song, show_site_link, schedule, and seo_title and seo_description, already sanitized); a missing key reads as a form without that field, which for the static animation and SEO fields keeps the stored value.
 	 * @return void
 	 */
 	public static function save( int $post_id, array $input ): void {
@@ -54,6 +55,10 @@ final class Station_Meta_Saver {
 			'theme_color'    => sanitize_key( $input['theme_color'] ?? '' ),
 			'visualizer'     => sanitize_key( $input['visualizer'] ?? '' ),
 		);
+		foreach ( array( 'static_animation', 'static_animation_color' ) as $key ) {
+			$value          = $input[ $key ] ?? '';
+			$fields[ $key ] = is_string( $value ) ? sanitize_key( $value ) : '';
+		}
 
 		$result = Field_Sanitizer::sanitize(
 			$fields,
@@ -83,6 +88,11 @@ final class Station_Meta_Saver {
 		}
 		update_post_meta( $post_id, 'radplapag_station_theme_color', $values['theme_color'] );
 		update_post_meta( $post_id, 'radplapag_station_visualizer', $values['visualizer'] );
+		foreach ( array( 'static_animation', 'static_animation_color' ) as $key ) {
+			if ( array_key_exists( $key, $input ) ) {
+				update_post_meta( $post_id, 'radplapag_station_' . $key, $values[ $key ] );
+			}
+		}
 		if ( ! empty( $input['hide_title'] ) ) {
 			update_post_meta( $post_id, 'radplapag_station_hide_title', '1' );
 		} else {

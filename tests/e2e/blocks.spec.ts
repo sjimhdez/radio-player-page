@@ -1,11 +1,16 @@
 import type { FrameLocator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { ADMIN_STATE, readSeed, seededId } from './seed';
+import {
+	restoreServerTimezone,
+	setServerStationTime,
+} from './support/server-clock';
 
 /**
  * Scenario 11 (spec 0002 §4.4): the three blocks on the front end and in the
- * editor. The PHP resolves "now" with the real clock, so the front end checks
- * the structure the grid gives (days, programs), never which program is on air.
+ * editor. The PHP resolves "now" with the server clock, so the front end sets
+ * it for each state (ADR 0121); the other pages only check the structure the
+ * grid gives (days, programs), never which program is on air.
  */
 
 const BLOCKS = [
@@ -23,67 +28,107 @@ const GRID_DAYS = [ 'monday', 'tuesday', 'wednesday', 'saturday', 'sunday' ];
 const SCHEDULED_STATION = 'E2E MP3';
 const UNSCHEDULED_STATION = 'E2E Live';
 
-test.describe( 'blocks: front end', () => {
+/**
+ * Checks the seeded page against the grid: the days, the Monday slots (with
+ * the chip on Program A when it is on air) and every program in the list.
+ *
+ * @param page   Page on the seeded blocks page.
+ * @param aOnAir Whether Program A is on air.
+ */
+async function expectSeededGrid( page: Page, aOnAir: boolean ) {
+	const schedule = page.locator( '.wp-block-radplapag-schedule' );
+	await expect( schedule ).toHaveCount( 1 );
+	const days = await schedule
+		.locator( 'section[data-day]' )
+		.evaluateAll( ( sections ) =>
+			sections.map( ( section ) => section.getAttribute( 'data-day' ) )
+		);
+	expect( [ ...days ].sort() ).toEqual( [ ...GRID_DAYS ].sort() );
+	await expect(
+		schedule.locator( 'section[data-day="monday"] li' )
+	).toHaveText( [
+		aOnAir
+			? /^06:00-10:00On Air E2E Program A/
+			: /^06:00-10:00E2E Program A/,
+		/^10:00-14:00E2E Program B \(Rerun\)/,
+		/^22:00-02:00E2E Program C/,
+	] );
+
+	const programsList = page.locator( '.wp-block-radplapag-programs-list' );
+	await expect( programsList ).toHaveCount( 1 );
+	const programIds = LETTERS.map( ( letter ) =>
+		seededId( `program-${ letter }` )
+	);
+	const listedIds = await programsList
+		.locator( 'article[data-program-id]' )
+		.evaluateAll( ( nodes ) =>
+			nodes.map( ( node ) => node.getAttribute( 'data-program-id' ) )
+		);
+	expect( [ ...listedIds ].sort() ).toEqual( [ ...programIds ].sort() );
+	for ( const letter of LETTERS ) {
+		await expect(
+			programsList.locator( '.wp-block-title', {
+				hasText: `E2E Program ${ letter }`,
+			} )
+		).toHaveCount( 1 );
+	}
+	await expect( page.locator( '.is-empty' ) ).toHaveCount( 0 );
+}
+
+test.describe( 'blocks: front end with nothing on air', () => {
+	// Thursday has no slots, and none starts within the 10 minutes of Up Next.
+	test.beforeAll( () => setServerStationTime( 'thursday', '12:00' ) );
+	test.afterAll( restoreServerTimezone );
+
 	test( 'the seeded page renders the three blocks for the station', async ( {
 		page,
 	} ) => {
 		await page.goto( readSeed().urls.blocks );
 
-		const schedule = page.locator( '.wp-block-radplapag-schedule' );
-		await expect( schedule ).toHaveCount( 1 );
-		const days = await schedule
-			.locator( 'section[data-day]' )
-			.evaluateAll( ( sections ) =>
-				sections.map( ( section ) =>
-					section.getAttribute( 'data-day' )
-				)
-			);
-		expect( [ ...days ].sort() ).toEqual( [ ...GRID_DAYS ].sort() );
+		await expectSeededGrid( page, false );
+		// With nothing on air or up next, now-playing prints nothing.
 		await expect(
-			schedule.locator( 'section[data-day="monday"] li' )
-		).toHaveText( [
-			/^06:00-10:00E2E Program A/,
-			/^10:00-14:00E2E Program B \(Rerun\)/,
-			/^22:00-02:00E2E Program C/,
-		] );
+			page.locator( '.wp-block-radplapag-now-playing' )
+		).toHaveCount( 0 );
+		await expect( page.locator( 'li.is-live' ) ).toHaveCount( 0 );
+		await expect( page.locator( '[class$="__chip"]' ) ).toHaveCount( 0 );
+	} );
+} );
 
-		const programsList = page.locator(
-			'.wp-block-radplapag-programs-list'
-		);
-		await expect( programsList ).toHaveCount( 1 );
-		const programIds = LETTERS.map( ( letter ) =>
-			seededId( `program-${ letter }` )
-		);
-		const articles = programsList.locator( 'article[data-program-id]' );
-		const listedIds = await articles.evaluateAll( ( nodes ) =>
-			nodes.map( ( node ) => node.getAttribute( 'data-program-id' ) )
-		);
-		expect( [ ...listedIds ].sort() ).toEqual( [ ...programIds ].sort() );
-		for ( const letter of LETTERS ) {
-			await expect(
-				programsList.locator( '.wp-block-title', {
-					hasText: `E2E Program ${ letter }`,
-				} )
-			).toHaveCount( 1 );
-		}
+test.describe( 'blocks: front end with Program A on air', () => {
+	// Half an hour into the Monday 06:00-10:00 slot, hours before Up Next.
+	test.beforeAll( () => setServerStationTime( 'monday', '06:30' ) );
+	test.afterAll( restoreServerTimezone );
 
-		// On air or starting within 10 minutes renders a program of the grid;
-		// otherwise the front end prints nothing (no empty notice).
-		const nowPlaying = page.locator( '.wp-block-radplapag-now-playing' );
-		await expect( page.locator( '.is-empty' ) ).toHaveCount( 0 );
-		if ( ( await nowPlaying.count() ) > 0 ) {
-			const shown = await nowPlaying
-				.locator( 'article[data-program-id]' )
-				.evaluateAll( ( nodes ) =>
-					nodes.map( ( node ) =>
-						node.getAttribute( 'data-program-id' )
-					)
-				);
-			expect( shown.length ).toBeGreaterThan( 0 );
-			for ( const id of shown ) {
-				expect( programIds ).toContain( id );
-			}
-		}
+	test( 'the seeded page marks Program A on air in the three blocks', async ( {
+		page,
+	} ) => {
+		await page.goto( readSeed().urls.blocks );
+
+		await expectSeededGrid( page, true );
+		const programA = seededId( 'program-A' );
+		const live = page.locator(
+			'.wp-block-radplapag-schedule section[data-day="monday"] li.is-live'
+		);
+		await expect( live ).toHaveCount( 1 );
+		await expect(
+			live.locator( '.wp-block-radplapag-schedule__chip' )
+		).toHaveText( 'On Air' );
+		await expect(
+			page.locator(
+				'.wp-block-radplapag-now-playing article[data-program-id]'
+			)
+		).toHaveAttribute( 'data-program-id', programA );
+		await expect(
+			page.locator(
+				'.wp-block-radplapag-now-playing__chip, .wp-block-radplapag-schedule__chip, .wp-block-radplapag-programs-list__chip'
+			)
+		).toHaveCount( 3 );
+		await expect(
+			page.locator(
+				`.wp-block-radplapag-programs-list article[data-program-id="${ programA }"] .wp-block-radplapag-programs-list__chip`
+			)
+		).toHaveCount( 1 );
 	} );
 } );
 
@@ -2127,8 +2172,64 @@ test.describe( 'blocks: On Air color', () => {
 		}
 	} );
 
+	test( 'the four blocks paint their chips with colors in any format', async ( {
+		page,
+	} ) => {
+		await page.goto( readSeed().urls[ 'blocks-color-formats' ] );
+		for ( const [ slug, color ] of [
+			[ 'player', 'rgba(0, 229, 255, 0.75)' ],
+			[ 'now-playing', 'rgb(0, 128, 0)' ],
+			[ 'schedule', 'rgb(0, 128, 0)' ],
+			[ 'programs-list', 'rgb(0, 0, 128)' ],
+		] ) {
+			const chip = page
+				.locator( `.wp-block-radplapag-${ slug }__chip` )
+				.first();
+			await expect( chip ).toBeVisible();
+			expect( await chipColors( chip ), slug ).toEqual( [
+				color,
+				color,
+				color,
+			] );
+		}
+	} );
+
 	test.describe( 'in the editor', () => {
 		test.use( { storageState: ADMIN_STATE } );
+
+		test( 'previews a chip color with alpha', async ( { page } ) => {
+			await openNewPost( page );
+			const { stationId } = await editorStation( page, ALWAYS_STATION );
+			const block = await insertWithPreview( page, 'radplapag/player', {
+				stationId,
+			} );
+			const chip = block.locator( '.wp-block-radplapag-player__chip' );
+			await expect( chip ).toBeVisible();
+			const clientId = ( await block.getAttribute( 'data-block' ) )!;
+
+			// The color picker of WP 6.6 has no alpha: the attribute is set as
+			// the panel saves a palette color with one.
+			await page.evaluate(
+				( id ) =>
+					// @ts-expect-error -- wp is the editor global.
+					window.wp.data
+						.dispatch( 'core/block-editor' )
+						.updateBlockAttributes( id, {
+							onAirColor: '#00e5ffbf',
+						} ),
+				clientId
+			);
+			await expect(
+				block.locator( '.wp-block-radplapag-player' )
+			).toHaveAttribute(
+				'style',
+				/--radplapag-player-on-air:#00e5ffbf/i
+			);
+			await expect( chip ).toHaveCSS(
+				'color',
+				'rgba(0, 229, 255, 0.75)'
+			);
+		} );
 
 		for ( const [ blockName, station ] of [
 			[ 'radplapag/player', ALWAYS_STATION ],
@@ -2353,6 +2454,46 @@ test.describe( 'blocks: On Air color', () => {
 				await expect( chipWarning ).toBeHidden();
 			} );
 		}
+
+		test( 'warns about colors in other formats that the browser resolves', async ( {
+			page,
+			browserName,
+		} ) => {
+			// The probe of the panel is checked once; the unit tests cover the rest.
+			test.skip( browserName !== 'chromium', 'Chromium only' );
+			const { update, chipWarning, buttonWarning } = await colorPanelOf(
+				page,
+				'radplapag/player',
+				ALWAYS_STATION
+			);
+			// The white accent of the neutral color scheme, as the preview gives it.
+			await expect( buttonWarning ).toBeVisible();
+			const card = page
+				.frameLocator( 'iframe[name="editor-canvas"]' )
+				.locator( '[style*="--radplapag-player-accent"]' );
+			// The first change after the insert may not refresh the preview on
+			// WP 6.6, so the background goes first and the colors wait for it.
+			await update( { style: { color: { background: '#ffffff' } } } );
+			await update( { onAirColor: '#b71c1c', accentColor: '#1565c0' } );
+			await expect( card ).toHaveAttribute( 'style', /accent:#1565c0/ );
+			await expect( chipWarning ).toBeHidden();
+			await expect( buttonWarning ).toBeHidden();
+
+			// Light colors on white in hsl(), a name and eight digits.
+			await update( {
+				onAirColor: 'hsl(354 100% 90%)',
+				accentColor: 'lightblue',
+			} );
+			await expect( chipWarning ).toBeVisible();
+			await expect( buttonWarning ).toBeVisible();
+			await update( {
+				onAirColor: 'rgb(183 28 28)',
+				accentColor: '#1565c0',
+			} );
+			await expect( chipWarning ).toBeHidden();
+			await update( { onAirColor: '#ffcdd2ff' } );
+			await expect( chipWarning ).toBeVisible();
+		} );
 
 		test( 'now-playing warns about a chosen chip color on the background of the theme', async ( {
 			page,

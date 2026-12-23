@@ -2,12 +2,5 @@
 # One path per line, relative to the plugin root (e.g. includes/src/class-autoloader.php).
 # Every new file under includes/src/ goes here in the same commit. The release
 # that moves REFERENCE_TAG empties this list.
-blocks/now-playing/build/index.css
-blocks/now-playing/build/index-rtl.css
-blocks/now-playing/build/style-index.css
-blocks/now-playing/build/style-index-rtl.css
-blocks/schedule/build/style-index.css
-blocks/schedule/build/style-index-rtl.css
-blocks/programs-list/build/style-index.css
-blocks/programs-list/build/style-index-rtl.css
-admin/whats-new.php
+includes/src/player/class-css-color.php
+admin/css/whats-new.css

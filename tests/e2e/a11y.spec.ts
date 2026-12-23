@@ -6,6 +6,10 @@ import { expect, test } from './fixtures';
 import { ADMIN_STATE, readSeed, seededId } from './seed';
 import { shiftDate, stationInstant } from './support/clock';
 import { startPlayback } from './support/player';
+import {
+	restoreServerTimezone,
+	setServerStationTime,
+} from './support/server-clock';
 import { wpCli } from './support/wp-cli';
 
 /**
@@ -116,9 +120,14 @@ async function expectNoNewViolations(
 
 	const baseline = readBaseline();
 	const prefix = `${ name } · `;
+	// Keeps a rewrite from deleting, and the warnings from listing, the keys
+	// of a longer scan name: a rule id has no spaces, so `blocks page · always
+	// on air · …` is not a `blocks page` key. A one-word sub-name (`player ·
+	// stopped`) would still match, so no scan is named after another's prefix.
 	const known = Object.keys( baseline ).filter(
 		( key ) =>
 			key.startsWith( prefix ) &&
+			! key.slice( prefix.length ).split( ' · ' )[ 0 ].includes( ' ' ) &&
 			baseline[ key ].browsers.includes( browser )
 	);
 
@@ -312,31 +321,50 @@ test.describe( 'a11y: player', () => {
 	} );
 } );
 
-test( 'a11y: blocks page', async ( { page }, testInfo ) => {
-	await page.goto( readSeed().urls.blocks );
-	await expect(
-		page.locator( '.wp-block-radplapag-schedule' )
-	).toBeVisible();
+// The blocks read the time on the server: each state sets it (ADR 0121).
+test.describe( 'a11y: blocks page with nothing on air', () => {
+	// Thursday has no slots, and none starts within 10 minutes.
+	test.beforeAll( () => setServerStationTime( 'thursday', '12:00' ) );
+	test.afterAll( restoreServerTimezone );
 
-	// The front end renders now-playing only while a program of the seeded
-	// grid is on air by the real server clock (no time seam, spec 0002 §4.3),
-	// and axe skips an include that matches nothing: say so instead.
-	if (
-		( await page.locator( '.wp-block-radplapag-now-playing' ).count() ) ===
-		0
-	) {
-		testInfo.annotations.push( {
-			type: 'warning',
-			description:
-				'now-playing not rendered (nothing on air): not scanned by axe',
-		} );
-	}
+	test( 'the seeded page', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls.blocks );
+		await expect(
+			page.locator( '.wp-block-radplapag-schedule' )
+		).toBeVisible();
+		await expect(
+			page.locator( '.wp-block-radplapag-now-playing' )
+		).toHaveCount( 0 );
 
-	await expectNoNewViolations( page, testInfo, 'blocks page', [
-		'.wp-block-radplapag-now-playing',
-		'.wp-block-radplapag-schedule',
-		'.wp-block-radplapag-programs-list',
-	] );
+		await expectNoNewViolations(
+			page,
+			testInfo,
+			'blocks page · nothing on air',
+			[
+				'.wp-block-radplapag-schedule',
+				'.wp-block-radplapag-programs-list',
+			]
+		);
+	} );
+} );
+
+test.describe( 'a11y: blocks page with Program A on air', () => {
+	// Half an hour into the Monday 06:00-10:00 slot.
+	test.beforeAll( () => setServerStationTime( 'monday', '06:30' ) );
+	test.afterAll( restoreServerTimezone );
+
+	test( 'the seeded page', async ( { page }, testInfo ) => {
+		await page.goto( readSeed().urls.blocks );
+		await expect(
+			page.locator( '.wp-block-radplapag-now-playing article' )
+		).toHaveCount( 1 );
+
+		await expectNoNewViolations( page, testInfo, 'blocks page · A on air', [
+			'.wp-block-radplapag-now-playing',
+			'.wp-block-radplapag-schedule',
+			'.wp-block-radplapag-programs-list',
+		] );
+	} );
 } );
 
 test.describe( 'a11y: player block', () => {

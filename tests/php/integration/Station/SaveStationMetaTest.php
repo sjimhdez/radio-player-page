@@ -316,6 +316,56 @@ final class SaveStationMetaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Static animation and color inputs → stored values (ADR 0120).
+	 *
+	 * @return array<string, array{string, string, string, string}>
+	 */
+	public function static_animation_cases() {
+		return array(
+			'listed'        => array( 'scanner', 'pink', 'scanner', 'pink' ),
+			'uppercase'     => array( 'Sweep', 'WHITE', 'sweep', 'white' ),
+			'unknown'       => array( 'wave', 'neutral', 'dots', 'red' ),
+			'empty'         => array( '', '', 'dots', 'red' ),
+			'key-sanitized' => array( 's<w>eep', 'b l u e', 'sweep', 'blue' ),
+		);
+	}
+
+	/**
+	 * The posted static animation and color are sanitize_key()'d and checked against
+	 * their lists; anything else is `dots` and `red` (ADR 0120).
+	 *
+	 * @dataProvider static_animation_cases
+	 * @param string $animation          Posted animation.
+	 * @param string $color              Posted color.
+	 * @param string $expected_animation Stored animation.
+	 * @param string $expected_color     Stored color.
+	 */
+	public function test_static_animation_whitelists( $animation, $color, $expected_animation, $expected_color ) {
+		$this->save(
+			array(
+				'static_animation'       => $animation,
+				'static_animation_color' => $color,
+			)
+		);
+
+		$this->assertSame( $expected_animation, $this->meta( 'static_animation' ) );
+		$this->assertSame( $expected_color, $this->meta( 'static_animation_color' ) );
+	}
+
+	/**
+	 * A form without the static animation fields keeps the stored values (ADR 0120).
+	 */
+	public function test_missing_static_animation_fields_keep_the_meta() {
+		update_post_meta( $this->station, 'radplapag_station_static_animation', 'scanner' );
+		update_post_meta( $this->station, 'radplapag_station_static_animation_color', 'green' );
+
+		$this->save();
+
+		$this->assertSame( 'scanner', $this->meta( 'static_animation' ) );
+		$this->assertSame( 'green', $this->meta( 'static_animation_color' ) );
+	}
+
+	/**
 	 * Visualizer input → stored visualizer.
 	 *
 	 * @return array<string, array{string|null, string}>

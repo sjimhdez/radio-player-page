@@ -85,3 +85,28 @@ a.MuiButtonBase-root:focus-visible {
     transform: scale(0.1);
   }
 }
+
+@keyframes animateStaticSweep {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(150px);
+    opacity: 0;
+  }
+}
+
+@keyframes animateStaticScanner {
+  0% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}

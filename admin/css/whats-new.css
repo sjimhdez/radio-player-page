@@ -1,0 +1,65 @@
+/*
+ * What's New page (ADR 0122): layout only. Colors, fonts, borders and shadows come from
+ * core and the admin color scheme, except core's success green of the installed check.
+ * Logical properties, so RTL needs no stylesheet.
+ */
+.radplapag-whats-new .card {
+	box-sizing: border-box;
+	max-width: none;
+	margin-block: 0;
+	min-width: 0;
+}
+
+/* One implicit column per card: three equal ones, or two without Coming. */
+.radplapag-whats-new__columns {
+	align-items: start;
+	display: grid;
+	gap: 20px;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	margin-block: 20px;
+}
+.radplapag-whats-new__news {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-width: 0;
+}
+
+.radplapag-whats-new__installed {
+	align-items: center;
+	display: flex;
+	gap: 6px;
+}
+.radplapag-whats-new__installed .dashicons {
+	color: #00a32a;
+	font-size: 20px;
+	height: 20px;
+	width: 20px;
+}
+
+.radplapag-whats-new__signature {
+	margin-block-start: 20px;
+}
+
+/* Medium screens: the news on the left, the note and Coming stacked on the right. */
+@media screen and (max-width: 1099px) {
+	.radplapag-whats-new__columns {
+		grid-auto-flow: row;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: auto 1fr;
+	}
+	.radplapag-whats-new__news {
+		grid-row: span 2;
+	}
+}
+
+/* Core's mobile breakpoint: one column. */
+@media screen and (max-width: 782px) {
+	.radplapag-whats-new__columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.radplapag-whats-new__news {
+		grid-row: auto;
+	}
+}

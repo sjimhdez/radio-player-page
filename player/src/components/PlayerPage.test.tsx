@@ -330,6 +330,44 @@ describe('Dashboard volume', () => {
   })
 })
 
+// The static animation in the color of the config, apart from the color scheme (ADR 0120)
+describe('Dashboard static animation', () => {
+  afterEach(() => {
+    delete window.RADPLAPAG_CONFIG
+  })
+
+  it('paints the static animation in the color of the config', () => {
+    window.RADPLAPAG_CONFIG = {
+      streamUrl: 'https://radio.test/live.mp3',
+      siteTitle: 'Radio Test',
+      themeColor: 'blue',
+      visualizer: 'oscilloscope',
+      staticAnimationColor: 'yellow',
+      timezoneOffset: 0,
+    }
+    setPlayer('playing')
+    render(<PlayerPage />)
+
+    const dot = document.querySelector<HTMLElement>('.loader .dot')!
+    expect(getComputedStyle(dot).backgroundColor).toBe('#FFE900')
+  })
+
+  it('shows the static animation of the config', () => {
+    window.RADPLAPAG_CONFIG = {
+      streamUrl: 'https://radio.test/live.mp3',
+      siteTitle: 'Radio Test',
+      themeColor: 'blue',
+      visualizer: 'oscilloscope',
+      staticAnimation: 'sweep',
+      timezoneOffset: 0,
+    }
+    setPlayer('playing')
+    render(<PlayerPage />)
+
+    expect(document.querySelector<HTMLElement>('.loader')!.dataset.staticAnimation).toBe('sweep')
+  })
+})
+
 describe('Dashboard current song', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>
 

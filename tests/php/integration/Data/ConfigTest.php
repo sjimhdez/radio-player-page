@@ -114,40 +114,44 @@ final class ConfigTest extends WP_UnitTestCase {
 		$station    = $this->factory_rpp->station(
 			'Station',
 			array(
-				'stream_url'      => self::STREAM,
-				'player_page'     => $page,
-				'background_id'   => $background,
-				'logo_id'         => $logo,
-				'intro_audio_id'  => $intro,
-				'theme_color'     => 'purple',
-				'visualizer'      => 'waterfall',
-				'schedule'        => $schedule,
-				'hide_title'      => '1',
-				'show_song'       => '1',
-				'show_site_link'  => '1',
-				'seo_title'       => 'Station | Live',
-				'seo_description' => 'News & music.',
+				'stream_url'             => self::STREAM,
+				'player_page'            => $page,
+				'background_id'          => $background,
+				'logo_id'                => $logo,
+				'intro_audio_id'         => $intro,
+				'theme_color'            => 'purple',
+				'visualizer'             => 'waterfall',
+				'static_animation'       => 'scanner',
+				'static_animation_color' => 'yellow',
+				'schedule'               => $schedule,
+				'hide_title'             => '1',
+				'show_song'              => '1',
+				'show_site_link'         => '1',
+				'seo_title'              => 'Station | Live',
+				'seo_description'        => 'News & music.',
 			)
 		);
 
 		$this->assertSame(
 			array(
 				array(
-					'id'              => $station,
-					'stream_url'      => self::STREAM,
-					'player_page'     => $page,
-					'station_title'   => 'Station',
-					'hide_title'      => true,
-					'show_song'       => true,
-					'show_site_link'  => true,
-					'seo_title'       => 'Station | Live',
-					'seo_description' => 'News & music.',
-					'background_id'   => $background,
-					'logo_id'         => $logo,
-					'intro_audio_id'  => $intro,
-					'theme_color'     => 'purple',
-					'visualizer'      => 'waterfall',
-					'schedule'        => $schedule,
+					'id'                     => $station,
+					'stream_url'             => self::STREAM,
+					'player_page'            => $page,
+					'station_title'          => 'Station',
+					'hide_title'             => true,
+					'show_song'              => true,
+					'show_site_link'         => true,
+					'seo_title'              => 'Station | Live',
+					'seo_description'        => 'News & music.',
+					'background_id'          => $background,
+					'logo_id'                => $logo,
+					'intro_audio_id'         => $intro,
+					'theme_color'            => 'purple',
+					'visualizer'             => 'waterfall',
+					'static_animation'       => 'scanner',
+					'static_animation_color' => 'yellow',
+					'schedule'               => $schedule,
 				),
 			),
 			radplapag_get_stations()
@@ -162,41 +166,48 @@ final class ConfigTest extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array(
-				'id'              => $station,
-				'stream_url'      => '',
-				'player_page'     => 0,
-				'station_title'   => 'Bare',
-				'hide_title'      => false,
-				'show_song'       => false,
-				'show_site_link'  => false,
-				'seo_title'       => '',
-				'seo_description' => '',
-				'background_id'   => 0,
-				'logo_id'         => 0,
-				'intro_audio_id'  => 0,
-				'theme_color'     => 'neutral',
-				'visualizer'      => 'oscilloscope',
-				'schedule'        => array(),
+				'id'                     => $station,
+				'stream_url'             => '',
+				'player_page'            => 0,
+				'station_title'          => 'Bare',
+				'hide_title'             => false,
+				'show_song'              => false,
+				'show_site_link'         => false,
+				'seo_title'              => '',
+				'seo_description'        => '',
+				'background_id'          => 0,
+				'logo_id'                => 0,
+				'intro_audio_id'         => 0,
+				'theme_color'            => 'neutral',
+				'visualizer'             => 'oscilloscope',
+				'static_animation'       => 'dots',
+				'static_animation_color' => 'red',
+				'schedule'               => array(),
 			),
 			radplapag_get_stations()[0]
 		);
 	}
 
 	/**
-	 * A stored theme or visualizer outside the whitelist falls back to the default.
+	 * A stored theme, visualizer, static animation or color outside the whitelist
+	 * falls back to the default.
 	 */
 	public function test_station_row_replaces_unknown_theme_and_visualizer() {
 		$this->factory_rpp->station(
 			'Station',
 			array(
-				'theme_color' => 'magenta',
-				'visualizer'  => 'spiral',
+				'theme_color'            => 'magenta',
+				'visualizer'             => 'spiral',
+				'static_animation'       => 'wave',
+				'static_animation_color' => 'neutral',
 			)
 		);
 
 		$row = radplapag_get_stations()[0];
 		$this->assertSame( 'neutral', $row['theme_color'] );
 		$this->assertSame( 'oscilloscope', $row['visualizer'] );
+		$this->assertSame( 'dots', $row['static_animation'] );
+		$this->assertSame( 'red', $row['static_animation_color'] );
 	}
 
 	/**

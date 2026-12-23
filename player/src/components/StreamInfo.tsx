@@ -4,6 +4,8 @@ import Collapse from '@mui/material/Collapse'
 import Box from '@mui/material/Box'
 import { useTranslation } from 'react-i18next'
 import useProgramSchedule from 'src/hooks/use-program-schedule'
+import StaticAnimation from 'src/components/StaticAnimation'
+import type { StaticAnimationColorId, StaticAnimationId } from 'src/types/global'
 import { Avatar } from '@mui/material'
 
 /** Props of the station info */
@@ -14,7 +16,7 @@ interface StreamInfoProps {
   logoImage?: string | null
   /** Whether the stream is playing */
   isPlaying: boolean
-  /** Whether a visualizer draws; without it, the playing dots show */
+  /** Whether a visualizer draws; without it, the static animation shows */
   canVisualize: boolean
   /** Whether the player is loading */
   loading: boolean
@@ -24,6 +26,10 @@ interface StreamInfoProps {
   hideTitle?: boolean
   /** The current song from the stream server, or null (ADR 0068) */
   song?: string | null
+  /** The static animation shown without a visualizer (ADR 0120) */
+  staticAnimation?: StaticAnimationId
+  /** The color of the static animation (ADR 0120) */
+  staticAnimationColor?: StaticAnimationColorId
 }
 
 /**
@@ -45,7 +51,7 @@ const visuallyHidden = {
 
 /**
  * The station info: logo, name, current song, program on air and next, the connecting
- * message and the playing dots. It sits in the page flow, inside main; the PlayerPage
+ * message and the static animation. It sits in the page flow, inside main; the PlayerPage
  * centers it in the window or puts it at the top while a visualizer draws (ADR 0055).
  *
  * With hideTitle the name stays only for screen readers (ADR 0054). The song shows
@@ -63,6 +69,8 @@ const StreamInfo = ({
   reconnecting = false,
   hideTitle = false,
   song = null,
+  staticAnimation = 'dots',
+  staticAnimationColor = 'red',
 }: StreamInfoProps) => {
   const { t } = useTranslation()
   const { active: currentProgram, incoming: upcomingProgram } = useProgramSchedule()
@@ -277,7 +285,7 @@ const StreamInfo = ({
         {loading && (!isPlaying || reconnecting) ? t('playerPage.connecting') : null}
       </Typography>
 
-      {/* The playing dots, while it plays without a visualizer (WebKit, a source
+      {/* The static animation, while it plays without a visualizer (WebKit, a source
           without CORS, reduced motion) */}
       <Collapse
         in={isPlaying && !canVisualize}
@@ -286,53 +294,7 @@ const StreamInfo = ({
         unmountOnExit
         orientation="vertical"
       >
-        <Stack
-          sx={{
-            gap: 1,
-            alignItems: 'center',
-          }}
-        >
-          <Box
-            component="div"
-            className="loader"
-            sx={(theme) => {
-              const errorColor = theme.palette.error.main
-              return {
-                position: 'relative',
-                display: 'flex',
-                '& .dot': {
-                  position: 'relative',
-                  display: 'block',
-                  width: '10px',
-                  height: '10px',
-                  background: errorColor,
-                  boxShadow: `0 0 10px ${errorColor}, 0 0 20px ${errorColor}, 0 0 40px ${errorColor}, 0 0 60px ${errorColor}, 0 0 80px ${errorColor}, 0 0 100px ${errorColor}`,
-                  margin: '10px 5px 0',
-                  transform: 'scale(0.1)',
-                  borderRadius: '50%',
-                  animation: 'animatePlayingDot 2s linear infinite',
-                  // Still and full size under "reduce motion" (the theme
-                  // stops the animation)
-                  '@media (prefers-reduced-motion: reduce)': { transform: 'none' },
-                },
-                '& .dot:nth-of-type(1)': { animationDelay: 'calc(0.1s * 0)' },
-                '& .dot:nth-of-type(2)': { animationDelay: 'calc(0.1s * 1)' },
-                '& .dot:nth-of-type(3)': { animationDelay: 'calc(0.1s * 2)' },
-                '& .dot:nth-of-type(4)': { animationDelay: 'calc(0.1s * 3)' },
-                '& .dot:nth-of-type(5)': { animationDelay: 'calc(0.1s * 4)' },
-                '& .dot:nth-of-type(6)': { animationDelay: 'calc(0.1s * 5)' },
-                '& .dot:nth-of-type(7)': { animationDelay: 'calc(0.1s * 6)' },
-                '& .dot:nth-of-type(8)': { animationDelay: 'calc(0.1s * 7)' },
-                '& .dot:nth-of-type(9)': { animationDelay: 'calc(0.1s * 8)' },
-                '& .dot:nth-of-type(10)': { animationDelay: 'calc(0.1s * 9)' },
-              }
-            }}
-          >
-            {[...Array(10)].map((_, i) => (
-              <Box key={i} component="div" className="dot" />
-            ))}
-          </Box>
-        </Stack>
+        <StaticAnimation variant={staticAnimation} color={staticAnimationColor} />
       </Collapse>
     </Stack>
   )

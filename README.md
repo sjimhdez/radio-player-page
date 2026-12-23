@@ -1,6 +1,6 @@
 # Radio Player Page
 
-[![Version](https://img.shields.io/badge/version-3.9.0-blue.svg)](https://wordpress.org/plugins/radio-player-page/)
+[![Version](https://img.shields.io/badge/version-3.10.0-blue.svg)](https://wordpress.org/plugins/radio-player-page/)
 [![WordPress Plugin](https://img.shields.io/wordpress/plugin/v/radio-player-page.svg)](https://wordpress.org/plugins/radio-player-page/)
 [![WordPress](https://img.shields.io/badge/WordPress-6.6%2B-blue)](https://wordpress.org/plugins/radio-player-page/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue)](https://www.php.net/)
@@ -171,7 +171,7 @@ The player is a self-contained application built with **React 19, TypeScript, an
 
 Since version 3.3.0, stations and radio shows are stored as WordPress custom post types rather than in a single settings option:
 
-- **`radplapag_station`** – One post per station: stream URL, assigned WordPress page, title, theme color, visualizer choice, background/logo/welcome audio attachment IDs, and the weekly schedule (stored as post meta).
+- **`radplapag_station`** – One post per station: stream URL, assigned WordPress page, title, theme color, visualizer choice, static animation and its color, background/logo/welcome audio attachment IDs, and the weekly schedule (stored as post meta).
 - **`radplapag_program`** – One post per radio show: name, short/extended description, optional logo.
 - Editing, deleting, or publishing either CPT requires the `manage_options` capability, not the default post-type capabilities.
 - Sites upgrading from a pre-3.3.0 installation are migrated automatically and one-way from the legacy `radplapag_settings` option into CPT posts.
@@ -188,6 +188,7 @@ WordPress page request
   → Reads manifest.json, loads fingerprinted assets
   → Outputs HTML with:
       window.RADPLAPAG_CONFIG   (streamUrl, siteTitle, themeColor, visualizer,
+                                  staticAnimation, staticAnimationColor,
                                   backgroundImage, logoImage, introAudioUrl, timezoneOffset, timezone,
                                   hideTitle, showSong, adminDiagnostics)
       window.RADPLAPAG_PROGRAMS (array of { id, name, description?, extendedDescription?, logoUrl? })
@@ -297,7 +298,7 @@ CI runs on GitHub Actions via [.github/workflows/ci.yml](.github/workflows/ci.ym
 
 **JavaScript globals** (set by PHP before React; read in React via `useConfig()`):
 
-- **`window.RADPLAPAG_CONFIG`** – `streamUrl`, `siteTitle`, `backgroundImage`, `logoImage`, `introAudioUrl` (optional welcome audio, played once before the live stream on first play), `themeColor`, `visualizer`, `timezoneOffset` (WordPress timezone, hours from UTC at request time; fallback), `timezone` (the site's IANA zone, or `null` with a manual UTC offset; the player follows its daylight saving time while the page is open), `hideTitle` (`true` hides the station name from view; it stays as the page heading for screen readers), `showSong` (`true` shows the song playing on the stream below the station name, when its server gives it), `adminDiagnostics` (`null`, or `{ editUrl }` for users who can manage options: if the stream fails, the player then shows why and links to the station screen to test it).
+- **`window.RADPLAPAG_CONFIG`** – `streamUrl`, `siteTitle`, `backgroundImage`, `logoImage`, `introAudioUrl` (optional welcome audio, played once before the live stream on first play), `themeColor`, `visualizer`, `staticAnimation` (the static animation shown when the visualizer is not: `dots`, `sweep` or `scanner`), `staticAnimationColor` (its color: `red`, `white`, `green`, `blue`, `yellow`, `purple`, `orange` or `pink`), `timezoneOffset` (WordPress timezone, hours from UTC at request time; fallback), `timezone` (the site's IANA zone, or `null` with a manual UTC offset; the player follows its daylight saving time while the page is open), `hideTitle` (`true` hides the station name from view; it stays as the page heading for screen readers), `showSong` (`true` shows the song playing on the stream below the station name, when its server gives it), `adminDiagnostics` (`null`, or `{ editUrl }` for users who can manage options: if the stream fails, the player then shows why and links to the station screen to test it).
 - **`window.RADPLAPAG_PROGRAMS`** – Array of `{ id, name, description?, extendedDescription?, logoUrl? }`. Optional.
 - **`window.RADPLAPAG_SCHEDULE`** – Weekly schedule: `{ monday?: [{ program_id, start, end, is_rerun? }], ... }`. `program_id` is the radio show's post ID (as a string), matched against `id` in `RADPLAPAG_PROGRAMS`; times are `"HH:MM"` (24-hour); `is_rerun` marks the slot as a rerun. Optional.
 

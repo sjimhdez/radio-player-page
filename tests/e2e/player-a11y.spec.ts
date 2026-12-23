@@ -175,34 +175,62 @@ test( 'does not blink "Connecting..." (K60)', async ( { page } ) => {
 	release();
 } );
 
-test( 'runs no playing-dot animation while stopped (K60)', async ( {
-	page,
-} ) => {
-	await page.goto( readSeed().urls.live );
-	await expect( page.getByRole( 'button', { name: 'Play' } ) ).toBeVisible();
+/**
+ * The keyframes of each static animation and the station that shows it: the
+ * dots on the live stream, only in WebKit, which never visualizes; the others
+ * on a stream without CORS, in both browsers (ADR 0120).
+ */
+const STATIC_ANIMATIONS = [
+	{ variant: 'dots', station: 'live', keyframes: 'animatePlayingDot' },
+	{
+		variant: 'sweep',
+		station: 'static-sweep',
+		keyframes: 'animateStaticSweep',
+	},
+	{
+		variant: 'scanner',
+		station: 'static-scanner',
+		keyframes: 'animateStaticScanner',
+	},
+] as const;
 
-	expect( await animationNames( page ) ).not.toContain( 'animatePlayingDot' );
-} );
+for ( const { variant, station, keyframes } of STATIC_ANIMATIONS ) {
+	test( `runs no ${ variant } static animation while stopped (K60)`, async ( {
+		page,
+	} ) => {
+		await page.goto( readSeed().urls[ station ] );
+		await expect(
+			page.getByRole( 'button', { name: 'Play' } )
+		).toBeVisible();
 
-test( 'animates the playing dots only until Pause (K60)', async ( {
-	page,
-	browserName,
-} ) => {
-	// WebKit never visualizes, so the dots stand in for the visualizer.
-	test.skip( browserName !== 'webkit', 'The dots only show in WebKit' );
-	await page.goto( readSeed().urls.live );
+		expect( await animationNames( page ) ).not.toContain( keyframes );
+	} );
 
-	await playWithKeyboard( page );
-	await expect
-		.poll( () => animationNames( page ) )
-		.toContain( 'animatePlayingDot' );
+	test( `animates the ${ variant } static animation only until Pause (K60)`, async ( {
+		page,
+		browserName,
+	} ) => {
+		// WebKit never visualizes, so the dots stand in for the visualizer.
+		test.skip(
+			variant === 'dots' && browserName !== 'webkit',
+			'The dots only show in WebKit'
+		);
+		await page.goto( readSeed().urls[ station ] );
 
-	await page.getByRole( 'button', { name: 'Pause' } ).click();
-	await expect( page.getByRole( 'button', { name: 'Play' } ) ).toBeVisible();
-	await expect
-		.poll( () => animationNames( page ) )
-		.not.toContain( 'animatePlayingDot' );
-} );
+		await playWithKeyboard( page );
+		await expect
+			.poll( () => animationNames( page ) )
+			.toContain( keyframes );
+
+		await page.getByRole( 'button', { name: 'Pause' } ).click();
+		await expect(
+			page.getByRole( 'button', { name: 'Play' } )
+		).toBeVisible();
+		await expect
+			.poll( () => animationNames( page ) )
+			.not.toContain( keyframes );
+	} );
+}
 
 test( 'does not skip heading levels in an expanded program of the Radio Shows modal (AX2)', async ( {
 	page,

@@ -147,6 +147,7 @@ jobs:
             player/package-lock.json
             blocks/player/package-lock.json
       - run: npm ci
+      # The license tests read node_modules of player and blocks/player.
       - run: npm ci --prefix player
       - run: npm ci --prefix blocks/player
       - run: npm run lint:js
@@ -225,7 +226,10 @@ jobs:
   e2e:
     name: E2E (${{ matrix.env.name }}, Chromium + WebKit)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A clean run takes about 35 minutes. Keep a limit: without one GitHub
+    # waits 360 minutes on a hang, and playwright.config.ts sets no
+    # globalTimeout.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

@@ -34,7 +34,7 @@ defined( 'ABSPATH' ) || exit;
 	$show_logo     = (bool) ( $attributes['showLogo'] ?? true );
 	$heading_level = (int) ( $attributes['headingLevel'] ?? 2 );
 	$heading_level = ( $heading_level >= 2 && $heading_level <= 6 ) ? $heading_level : 2;
-	$on_air_color  = sanitize_hex_color( (string) ( $attributes['onAirColor'] ?? '' ) );
+	$on_air_color  = \RadioPlayerPage\Player\Css_Color::sanitize( (string) ( $attributes['onAirColor'] ?? '' ) );
 	$now_playing   = radplapag_get_now_playing_for_station( $station_index );
 
 	if ( null === $now_playing || null === $now_playing['current'] ) {

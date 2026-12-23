@@ -180,3 +180,59 @@ test.describe( 'each visualizer playing', () => {
 		} );
 	}
 } );
+
+test.describe( 'each static animation playing', () => {
+	// The static animations, in WebKit as on an iPhone, moving and in their
+	// still frame under "reduce motion", for the review by eye (ADR 0120).
+	test.skip(
+		( { browserName } ) => browserName !== 'webkit',
+		'The static animations are reviewed in WebKit'
+	);
+
+	for ( const [ animation, station ] of [
+		[ 'dots', 'nocors-mp3' ],
+		[ 'sweep', 'static-sweep' ],
+		[ 'scanner', 'static-scanner' ],
+	] as const ) {
+		for ( const reducedMotion of [ 'no-preference', 'reduce' ] as const ) {
+			const still = reducedMotion === 'reduce' ? '-still' : '';
+			test( `playing with the ${ animation } static animation${ still }`, async ( {
+				page,
+			}, testInfo ) => {
+				await page.emulateMedia( { reducedMotion } );
+				for ( const viewport of [ VIEWPORTS[ 0 ], VIEWPORTS[ 2 ] ] ) {
+					await page.setViewportSize( viewport );
+					await page.goto( readSeed().urls[ station ] );
+					await startPlayback( page );
+					await expect(
+						page.locator( '.MuiCollapse-entered .loader' )
+					).toBeVisible();
+					if ( animation === 'scanner' && ! still ) {
+						// Its light crosses only half the cycle: catch it mid-row.
+						await page.waitForFunction(
+							() =>
+								Number(
+									getComputedStyle(
+										document.querySelectorAll(
+											'.loader .square'
+										)[ 10 ],
+										'::before'
+									).opacity
+								) > 0.9
+						);
+					} else {
+						// The light of the sweep on its way.
+						await page.waitForTimeout( 600 );
+					}
+					await testInfo.attach(
+						`${ animation }${ still }-${ viewport.width }x${ viewport.height }`,
+						{
+							body: await page.screenshot(),
+							contentType: 'image/png',
+						}
+					);
+				}
+			} );
+		}
+	}
+} );

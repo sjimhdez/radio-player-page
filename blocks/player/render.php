@@ -35,8 +35,8 @@ defined( 'ABSPATH' ) || exit;
 	$show_image    = (bool) ( $attributes['showImage'] ?? true );
 	$show_title    = (bool) ( $attributes['showTitle'] ?? true );
 	$show_link     = (bool) ( $attributes['showLink'] ?? true );
-	$accent_color  = sanitize_hex_color( (string) ( $attributes['accentColor'] ?? '' ) );
-	$on_air_color  = sanitize_hex_color( (string) ( $attributes['onAirColor'] ?? '' ) );
+	$accent_color  = \RadioPlayerPage\Player\Css_Color::sanitize( (string) ( $attributes['accentColor'] ?? '' ) );
+	$on_air_color  = \RadioPlayerPage\Player\Css_Color::sanitize( (string) ( $attributes['onAirColor'] ?? '' ) );
 	$config        = radplapag_get_config();
 	$stations      = isset( $config['stations'] ) && is_array( $config['stations'] ) ? $config['stations'] : array();
 

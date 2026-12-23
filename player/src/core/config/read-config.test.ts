@@ -16,6 +16,8 @@ const CONFIG: PluginConfig = {
   introAudioUrl: 'https://site.test/intro.mp3',
   themeColor: 'blue',
   visualizer: 'bars',
+  staticAnimation: 'sweep',
+  staticAnimationColor: 'blue',
   timezoneOffset: -6,
   adminDiagnostics: { editUrl: 'https://site.test/wp-admin/post.php?post=7&action=edit' },
 }
@@ -47,6 +49,8 @@ describe('readConfig', () => {
       introAudioUrl: undefined,
       themeColor: 'neutral',
       visualizer: 'oscilloscope',
+      staticAnimation: 'dots',
+      staticAnimationColor: 'red',
       timezoneOffset: 0,
       adminDiagnostics: null,
       programs: undefined,
@@ -151,6 +155,34 @@ describe('readConfig', () => {
     'replaces the visualizer %j with oscilloscope',
     (visualizer) => {
       expect(read({ ...CONFIG, visualizer }).visualizer).toBe('oscilloscope')
+    },
+  )
+
+  // The static animation and its color, by id (ADR 0120).
+  it.each(['dots', 'sweep', 'scanner'])('accepts the static animation %s', (staticAnimation) => {
+    expect(read({ ...CONFIG, staticAnimation }).staticAnimation).toBe(staticAnimation)
+  })
+
+  it.each(['wave', 'Sweep', '', 42, null, undefined])(
+    'replaces the static animation %j with dots',
+    (staticAnimation) => {
+      expect(read({ ...CONFIG, staticAnimation }).staticAnimation).toBe('dots')
+    },
+  )
+
+  it.each(['red', 'white', 'green', 'blue', 'yellow', 'purple', 'orange', 'pink'])(
+    'accepts the static animation color %s',
+    (staticAnimationColor) => {
+      expect(read({ ...CONFIG, staticAnimationColor }).staticAnimationColor).toBe(
+        staticAnimationColor,
+      )
+    },
+  )
+
+  it.each(['neutral', 'Red', '#FF0033', '', 42, null, undefined])(
+    'replaces the static animation color %j with red',
+    (staticAnimationColor) => {
+      expect(read({ ...CONFIG, staticAnimationColor }).staticAnimationColor).toBe('red')
     },
   )
 

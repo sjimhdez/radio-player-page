@@ -52,6 +52,38 @@ export function parseColor( value: string ): Rgba | null {
 }
 
 /**
+ * The color the browser paints for a chosen one, read from a probe in the canvas,
+ * so names, hsl() and the palette variables are measured too (ADR 0119). The
+ * probe goes in the body, out of the block the panel watches.
+ *
+ * @param value   Color as the attribute or the preview holds it.
+ * @param element The block in the canvas.
+ * @return The computed color, '' without a value, or null when the browser does not give it as rgb().
+ */
+export function resolveColor(
+	value: string,
+	element: Element | null
+): string | null {
+	if ( ! value ) {
+		return '';
+	}
+	const document = element?.ownerDocument;
+	const view = document?.defaultView;
+	if ( ! document || ! view ) {
+		return null;
+	}
+	const probe = document.createElement( 'span' );
+	probe.style.color = value;
+	if ( ! probe.style.color ) {
+		return null;
+	}
+	document.body.appendChild( probe );
+	const color = view.getComputedStyle( probe ).color;
+	probe.remove();
+	return parseColor( color ) ? color : null;
+}
+
+/**
  * Relative luminance of a color (WCAG 2.2).
  *
  * @param color The color.

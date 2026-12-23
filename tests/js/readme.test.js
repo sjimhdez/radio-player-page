@@ -43,6 +43,18 @@ describe( 'compareWithBaseline', () => {
 		} );
 	} );
 
+	it( 'leaves recommendations out (ADR 0117)', () => {
+		expect(
+			compareWithBaseline(
+				[
+					{ id: 'RM-44', severity: 'recommendation' },
+					{ id: 'RM-48:radio', severity: 'recommendation' },
+				],
+				[]
+			)
+		).toEqual( { added: [], gone: [] } );
+	} );
+
 	it( 'lists a baseline entry that no longer happens as gone', () => {
 		expect(
 			compareWithBaseline( found, [ 'RM-33', 'RM-44', 'RM-48:radio' ] )

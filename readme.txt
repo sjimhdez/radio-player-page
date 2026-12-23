@@ -3,7 +3,7 @@ Contributors: sjimhdez
 Tags: radio player, radio station, radio, icecast, shoutcast
 Requires at least: 6.6
 Tested up to: 7.2
-Stable tag: 3.9.0
+Stable tag: 3.10.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,13 +12,13 @@ Manage your radio stations, radio shows, and weekly schedule.
 
 == Description ==
 
-Radio Player Page manages your radio stations, radio shows, and weekly schedules in WordPress. Your stations play on standalone player pages, and four blocks bring their live streams and schedules to your posts and pages.
+Radio Player Page manages your radio stations, radio shows, and weekly schedules in WordPress. Four blocks bring your stations' live streams and schedules to your posts and pages, and each station also plays on its own player page.
 
-Both follow the schedule, so listeners see what's on air and what's up next. The plugin plays the Icecast, Shoutcast, HLS, or DASH stream you already have.
+The plugin plays the Icecast, Shoutcast, HLS, or DASH stream you already have, and reconnects on its own if the stream drops.
 
 = Radio stations and radio shows =
 
-* **Several stations** – Add as many stations as you need. Each one has its own streaming URL, player page, look, and Weekly Schedule.
+* **Several stations** – Add as many stations as you need. Each one has its own streaming URL, look, and Weekly Schedule.
 * **Radio shows** – Create each radio show once, with its image and descriptions, and use it in any of your stations' schedules.
 * **Weekly Schedule** – Place your radio shows in time slots, day by day. A time slot can run past midnight, and the plugin doesn't let time slots overlap.
 * **Reruns** – Mark a time slot as a rerun, and listeners see it marked as a rerun on the player page and in the blocks.
@@ -26,26 +26,28 @@ Both follow the schedule, so listeners see what's on air and what's up next. The
 
 = Blocks =
 
-* **RPP: Radio Player** – Play a station's live stream anywhere in your content, with its image, its name, and the radio show on air. It plays without the visualizer or the Welcome Audio, reconnects on its own, and only one plays at a time. An optional link opens the player page.
-* **On air and schedule** – Three more blocks show a station's radio show on air and what's up next, its weekly schedule, and its list of radio shows.
-* **Your theme's colors** – The blocks use your theme's background and text colors. To change them, or the color of the On Air label, use the **Color** panel of each block.
+* **RPP: Radio Player** – Plays a station's live stream anywhere in your content, with its image, its name, and what's on air. Only one plays at a time. An optional link opens the player page. Choose the Vertical or Horizontal style.
+* **RPP: On Air** – Shows the radio show on air, with its image and time slot, and the next one when it starts within 10 minutes. It shows nothing when nothing is on air. Choose the Vertical or Horizontal style, and hide the image if you like.
+* **RPP: Weekly Schedule** – Shows the time slots of each day, starting with today or with Monday, and marks what's on air. Choose whether to show the descriptions.
+* **RPP: Radio Shows List** – Lists the radio shows in the schedule, with their images, descriptions, and broadcast times, and marks the one on air. You can hide the image, the descriptions, or the broadcast times.
+* **Your theme's look** – The blocks use your theme's fonts and its background and text colors, so they fit your website. In each block's settings, you can change the font size, the line height, the margin, and the padding. In the **Color** panel, you can change the background, text, and On Air label colors, and the **Accent** of RPP: Radio Player.
 
 = Player page =
 
 * **Outside your theme** – Each station plays on a clean page at its own URL. Your theme's styles and the scripts and styles other plugins add to your pages don't load there.
-* **Stream formats** – Icecast, Shoutcast, MP3, OGG, HLS (`.m3u8`), and DASH (`.mpd`), detected from the streaming URL.
-* **Back to live** – Pressing Play after a pause returns to the live broadcast. If the stream drops, the player reconnects on its own and shows an error only if it can't.
 * **What's on air** – The page shows the radio show on air and announces the next one when it starts within 10 minutes. Listeners can also open the Weekly Schedule and Radio Shows dialogs.
 * **Station Time** – When listeners are in another time zone, they see the station's time and the difference.
-* **Your branding** – Choose a logo, a background image, one of eight color schemes, and one of five visualizers. You can also hide the station name or add a link to your website.
+* **Your branding** – Choose a logo, a background image, one of eight color schemes, one of five visualizers, and one of three static animations in one of eight colors. You can also hide the station name or add a link to your website.
 * **Welcome Audio** – Optionally, an MP3 such as a station ID or a greeting plays before the live stream the first time a listener presses Play on the page. It can't be paused or skipped.
 * **Search and sharing** – Each page has Open Graph and schema.org metadata, with an optional custom title and description.
 * **Visualizers** – Oscilloscope, Bars Spectrum, Amplitude Waterfall, Amplitude Bars, and Spectral Particles react to the audio in real time when the streaming server allows cross-origin access (CORS), except in Safari and on iPhone and iPad.
 * **Current song** – Turn it on to show the song your streaming server reports, below the station name.
 * **Sleep timer** – Listeners can stop playback after 30 minutes, 1 hour, or 2 hours.
 
-= Player page and blocks =
+= Blocks and player page =
 
+* **Stream formats** – Icecast, Shoutcast, MP3, OGG, HLS (`.m3u8`), and DASH (`.mpd`), detected from the streaming URL.
+* **Back to live** – Pressing Play after a pause returns to the live broadcast. If the stream drops, the player reconnects on its own and shows an error only if it can't.
 * **Lock screen and media controls** – The station name and logo show on the lock screen, and headphones and media keys can play and pause.
 * **Accessible and translated** – Keyboard and screen reader support, in your site's language. The player page includes translations for 12 languages.
 * **No tracking** – Nothing tracks listeners or loads from third-party services. Listeners only connect to your website and to your streaming server.
@@ -55,11 +57,11 @@ Both follow the schedule, so listeners see what's on air and what's up next. The
 1. Install and activate the plugin.
 2. Go to **RPP → Radio Stations**, add a station, and enter its name as the title. Then fill in:
    * **Streaming URL**: the address of your stream, starting with `http://` or `https://`. Click **Test Stream** to check it.
-   * **Player Page**: a published WordPress page.
-   * Optionally, **Color Scheme**, **Visualizer**, **Logo Image**, **Background Image**, **Welcome Audio**, and the **Player Display** options.
+   * **Player Page**: a published WordPress page. You need it for the blocks too.
+   * Optionally, **Color Scheme**, **Visualizer**, **Static Animation**, **Static Animation Color**, **Logo Image**, **Background Image**, **Welcome Audio**, and the **Player Display** options.
 3. Publish the station and open its player page.
 4. To show what's on air, add your radio shows in **RPP → Radio Shows**, then build the station's Weekly Schedule on its edit screen.
-5. Optionally, add an RPP block to any post or page and choose the **Radio station** it shows.
+5. Add an RPP block to any post or page and choose the **Radio station** it shows.
 
 **Notes**
 
@@ -123,36 +125,36 @@ On [GitHub](https://github.com/sjimhdez/radio-player-page), including the player
 
 == Screenshots ==
 
-1. Oscilloscope visualizer in the blue color scheme.
-2. RPP: Radio Player block in the block editor, with the Vertical style.
-3. The same block with the Horizontal style and its own accent and background colors.
-4. RPP: Weekly Schedule block in the block editor, with what's on air marked.
-5. RPP: Radio Shows List block with images, descriptions, and broadcast times.
-6. Bars Spectrum visualizer and Station Time in the yellow color scheme.
-7. Amplitude Waterfall visualizer with the sleep timer counting down, in the green color scheme.
-8. Amplitude Bars visualizer in the red color scheme.
-9. The current song, with the station name hidden, in black and white.
-10. Weekly Schedule dialog in the pink color scheme.
-11. Radio Shows dialog in the orange color scheme.
-12. Static animation instead of the visualizer, in Safari on iPhone.
-13. Station name, logo, and play and pause controls on the iPhone lock screen.
-14. Radio Station edit screen: Streaming URL with Test Stream, Player Page, branding, and Player Display.
-15. Weekly Schedule on the Radio Station edit screen, with time slots and reruns.
-16. Radio Show edit screen with its descriptions and the Radio Show Image.
+1. RPP: Radio Player block in the block editor, with the Horizontal style and its own accent and background colors.
+2. RPP: Radio Player block on the website.
+3. The same block with the Vertical style and its own colors, in the block editor of a dark theme.
+4. RPP: Radio Player block on the website.
+5. RPP: Weekly Schedule block in the block editor.
+6. RPP: Weekly Schedule block on the website.
+7. RPP: Radio Shows List block in the block editor.
+8. RPP: Radio Shows List block on the website.
+9. Player page with the Oscilloscope visualizer, in the blue color scheme.
+10. Bars Spectrum visualizer and Station Time in the yellow color scheme.
+11. Amplitude Waterfall visualizer with the sleep timer counting down, in the green color scheme.
+12. Amplitude Bars visualizer in the red color scheme.
+13. The current song, with the station name hidden, in black and white.
+14. Weekly Schedule dialog in the pink color scheme.
+15. Radio Shows dialog in the orange color scheme.
+16. Player page in Safari on iPhone, with a static animation instead of the visualizer.
+17. Station name, logo, and play and pause controls on the iPhone lock screen.
+18. Radio Station edit screen: Streaming URL with Test Stream, Player Page, branding, and Player Display.
+19. Weekly Schedule on the Radio Station edit screen, with time slots and reruns.
+20. Radio Show edit screen with its descriptions and the Radio Show Image.
 
 == Changelog ==
 
-= 3.9.0 =
-* Changed the design of the four blocks, also where you already use them. They now use your theme's background and text colors. For a dark player, choose both a background and a text color in the **Color** panel of the block. If you chose only one of them before, choose the other too. The RPP: On Air block is now at most 320px wide; for the full width, choose its **Horizontal** style.
-* Added a color for the On Air label in the **Color** panel of each block. The editor warns you when the label is hard to read. Without a color, or with a palette color that isn't a hex code, the label stays red.
-* Changed the play button icon of the player block to black or white, to match the accent color. On a light theme, the white, yellow, green, and orange accents are hard to see, and the editor warns you.
-* Added the **Show player page link** setting to the player block, to hide the link icon.
-* Changed the Welcome Audio preview on the station edit screen to the WordPress audio player.
-* Added the **RPP → What’s New** screen, with the news of this version and the previous one. Its text shows in English until it's translated.
-* Added support for WordPress 7.2.
-* Changed some margins of the blocks other than the player block to beat the Twenty Twenty theme. A theme now needs a selector with an ID to change them. On classic themes, a theme rule for `.has-background` can change the padding of a player block with a background.
+= 3.10.0 =
+* Added the **Static Animation** setting to the station edit screen: Dots, Sweep, or Scanner. Listeners see it when the player page has no visualizer, such as on iPhone and iPad.
+* Added the **Static Animation Color** setting, with eight colors. The default red is now slightly brighter on every site.
+* Fixed the colors of the blocks: a palette color that isn't a hex code, such as a color with transparency, now applies. Before, the block kept its default color.
+* Changed the **RPP → What’s New** screen. It now shows what is coming and a note from the author, and the **Plugins** screen links to it. Its new text shows in English until it's translated.
 
 == Upgrade Notice ==
 
-= 3.9.0 =
-The blocks now use your theme's colors, also where you already use them. For a dark look, choose a background and a text color in the Color panel. Adds an On Air label color and the What’s New screen.
+= 3.10.0 =
+Choose the static animation of the player page and its color; the default red is now slightly brighter. Blocks now apply any palette color, also colors with transparency. What’s New shows what is coming.

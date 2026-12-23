@@ -2,7 +2,7 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "radplapag/programs-list",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "title": "RPP: Radio Shows List",
   "category": "widgets",
   "description": "Display the radio shows in a radio station's weekly schedule, with their name, image, descriptions, and broadcast times.",

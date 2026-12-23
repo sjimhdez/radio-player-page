@@ -562,6 +562,22 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 		);
 	}
 
+	// The new static animations, without CORS so that Chromium shows them too, each in a
+	// color other than the default red (ADR 0120).
+	foreach ( array(
+		'sweep'   => 'green',
+		'scanner' => 'blue',
+	) as $animation => $color ) {
+		$variants[ "static-{$animation}" ] = array(
+			'title' => 'E2E Static ' . ucfirst( $animation ),
+			'meta'  => array(
+				'stream_url'             => "{$media_nocors}/tone.mp3",
+				'static_animation'       => $animation,
+				'static_animation_color' => $color,
+			),
+		);
+	}
+
 	foreach ( $variants as $key => $variant ) {
 		$page_id    = radplapag_e2e_insert(
 			array(
@@ -765,6 +781,38 @@ function radplapag_e2e_seed( $media, $media_nocors, $media_icy, $media_shoutcast
 		'page-blocks-on-air-color-themed'
 	);
 	radplapag_e2e_record( 'blocks-on-air-color-themed', get_permalink( $on_air_themed_id ) );
+
+	// The four blocks with colors that are not six-digit hex: eight digits, rgb(),
+	// hsl() and a name, as a theme palette can hold them (A4, spec 0049).
+	$always_station   = (int) array_search( 'station-always', radplapag_e2e_record()['ids'], true );
+	$color_formats_id = radplapag_e2e_insert(
+		array(
+			'post_type'    => 'page',
+			'post_title'   => 'E2E Block Color Formats',
+			'post_content' => '<!-- wp:radplapag/player ' . wp_json_encode(
+				array(
+					'stationId'   => $always_station,
+					'accentColor' => '#000000bf',
+					'onAirColor'  => '#00e5ffbf',
+				)
+			) . " /-->\n\n"
+				. '<!-- wp:radplapag/now-playing ' . wp_json_encode( $rotation_attributes + array( 'onAirColor' => 'rgb(0 128 0)' ) ) . " /-->\n\n"
+				. '<!-- wp:radplapag/schedule ' . wp_json_encode(
+					array(
+						'stationId'  => $always_station,
+						'onAirColor' => 'hsl(120 100% 25%)',
+					)
+				) . " /-->\n\n"
+				. '<!-- wp:radplapag/programs-list ' . wp_json_encode(
+					array(
+						'stationId'  => $always_station,
+						'onAirColor' => 'navy',
+					)
+				) . ' /-->',
+		),
+		'page-blocks-color-formats'
+	);
+	radplapag_e2e_record( 'blocks-color-formats', get_permalink( $color_formats_id ) );
 
 	// schedule with both descriptions: as inserted and with the options of its panel (A5, A7 and A11, spec 0043).
 	$schedule_attributes = array(
